@@ -38,3 +38,10 @@ entry = 'node --test "tests/**/*.test.ts"'
 language = "system"
 pass_filenames = false
 always_run = true
+
+[[repos.hooks]]
+id = "workflow"
+name = "GitHub Actions validation"
+entry = "actionlint -shellcheck= -pyflakes="
+language = "system"
+files = '^\.github/workflows/.*\.ya?ml$'
