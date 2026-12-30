@@ -13,6 +13,10 @@ lychee = "0.25.0"
 description = "Run the offline example with fictional usage"
 run = "node src/report.ts examples/usage.json examples/links.json"
 
+[tasks.delivery]
+description = "Review one work item's normalized request usage"
+run = "node src/report.ts --work"
+
 [tasks.test]
 description = "Run the offline attribution tests"
 run = 'node --test "tests/**/*.test.ts"'

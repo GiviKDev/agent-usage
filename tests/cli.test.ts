@@ -37,3 +37,14 @@ await test('policy and field preview CLIs validate locally without GitHub access
   assert.equal(bad.status, 1);
   assert.equal(bad.stdout, '');
 });
+
+await test('single-issue command returns only scoped request counts and fails closed', () => {
+  const paths = ['examples/usage.json', 'examples/links.json'];
+  const r = run('report', '--work', 'demo/board#42', ...paths);
+  assert.equal(r.status, 0);
+  assert.doesNotMatch(r.stdout, /alpha|beta|#57|#87/);
+  assert.match(r.stdout, /"input": 2000/);
+  const bad = run('report', '--work', 'CANARY', ...paths);
+  assert.equal(bad.status, 1);
+  assert.doesNotMatch(bad.stderr + bad.stdout, /CANARY/);
+});
