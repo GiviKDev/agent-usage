@@ -165,3 +165,64 @@ await test('bad facts are isolated; cycles terminate and conflicts never pick a 
   assert.deepEqual(correlate([...bad, ...spans], links), result);
   assert.doesNotMatch(JSON.stringify(result), /CANARY/);
 });
+
+await test('P1 control: identical observations cannot distinguish swapped task intent', () => {
+  // Ground truth stays outside the observations. No skill or MCP invocation.
+  const observed = [
+    root('a', 'X', '1', 500),
+    call('1', 'a', 40, 8),
+    root('b', 'X', '2', 240),
+    call('2', 'b', 12, 3),
+  ];
+  const unknown = correlate(observed, []);
+  assert.deepEqual(Object.keys(unknown.groups), ['unassigned']);
+  assert.equal(unknown.groups.unassigned?.input, 52);
+  assert.equal(unknown.groups.unassigned?.units, 740);
+  assert.equal(unknown.diagnostics.noBinding, 2);
+  for (const [first, second] of [
+    [A, B],
+    [B, A],
+  ] as const) {
+    const labeled = correlate(observed, [binding('X', '1', [first]), binding('X', '2', [second])]);
+    assert.equal(labeled.groups[first]?.input, 40);
+    assert.equal(labeled.groups[second]?.input, 12);
+  }
+});
+
+await test('P1 control: measure skill-only errors separately from exact submission coverage', () => {
+  // A -> B -> A on X; concurrent Y; follow-up without a fresh task selection.
+  // The labels are independent of both the skill proposals and the receipts.
+  const truth = [A, B, A, B, B];
+  const submissions = [
+    root('a', 'X', '1', 500),
+    root('b', 'X', '2', 240),
+    root('c', 'X', '3', 50),
+    root('d', 'Y', '1', 200),
+    root('e', 'Y', '2', 70),
+  ];
+  const proposals = [A, A, null, B, null]; // wrong comparison issue, two skipped calls
+  const receipts = [
+    binding('Y', '1', [B]),
+    binding('X', '3', [A]),
+    binding('X', '2', [B]),
+    binding('X', '1', [A]),
+    binding('X', '1', [A]),
+  ];
+  const observations = submissions.flatMap((s, i) => [s, call('leaf' + i, s.id!, 2 ** i, 1)]);
+  const result = correlate(observations.toReversed(), receipts);
+  assert.deepEqual(
+    [result.groups[A]?.input, result.groups[B]?.input, result.groups.unassigned?.input],
+    [5, 10, 16],
+  );
+  assert.equal(result.groups.unassigned?.units, 70);
+  // Score each submission, not just aggregate totals: swaps can conserve usage.
+  const assigned = submissions.map((s) => Object.keys(correlate([s], receipts).groups)[0]);
+  assert.deepEqual(assigned, [A, B, A, B, 'unassigned']);
+  assert.equal(assigned.filter((x, i) => x !== 'unassigned' && x !== truth[i]).length, 0);
+  assert.equal(proposals.filter((x) => x !== null).length, 3);
+  assert.equal(proposals.filter((x, i) => x === truth[i]).length, 2);
+  // A proposal with even a perfect turn ID is not independent intent.
+  const unsafe = correlate(observations, [binding('X', '2', [proposals[1]!])]);
+  assert.equal(unsafe.groups[A]?.input, 2);
+  assert.equal(unsafe.groups[B], undefined);
+});
