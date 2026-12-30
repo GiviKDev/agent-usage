@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# Directory scans should not walk dependencies or tool caches. The staged
+# scan uses the stock rules separately, including force-added ignored files.
+[allowlist]
+paths = ['''(^|[/\\])(node_modules|\.git|\.terraform|coverage|dist|private)([/\\]|$)''']

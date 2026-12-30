@@ -1,0 +1,179 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Agent usage: demo",
+      "type": "process",
+      "command": "mise",
+      "args": ["run", "demo"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Agent usage: test",
+      "type": "process",
+      "command": "mise",
+      "args": ["run", "test"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Agent usage: check",
+      "type": "process",
+      "command": "mise",
+      "args": ["run", "check"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Agent usage: hooks",
+      "type": "process",
+      "command": "mise",
+      "args": ["run", "hooks"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: setup",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "setup"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: format",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "format"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: format-check",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "format-check"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: lint",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "lint"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: lint-typed",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "lint-typed"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: lint-toml",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "lint-toml"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: typecheck",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "typecheck"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: repo:validate",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "repo:validate"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: github-preview",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "github-preview"]
+    },
+    {
+      "problemMatcher": [],
+      "type": "process",
+      "command": "mise",
+      "label": "Agent usage: probe",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "args": ["run", "probe", "--", "examples/trace-sample.txt"]
+    },
+    {
+      "args": ["run", "docs"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "label": "Agent usage: docs",
+      "command": "mise",
+      "problemMatcher": [],
+      "type": "process"
+    },
+    {
+      "args": ["run", "secrets"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "label": "Agent usage: secrets",
+      "command": "mise",
+      "problemMatcher": [],
+      "type": "process"
+    },
+    {
+      "args": ["run", "coverage"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "label": "Agent usage: coverage",
+      "command": "mise",
+      "problemMatcher": [],
+      "type": "process"
+    }
+  ]
+}

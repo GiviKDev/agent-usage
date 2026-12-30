@@ -1,0 +1,3 @@
+{"traceId":"abc","spanId":"001","attributes":{"gen_ai.operation.name":"invoke_agent","gen_ai.conversation.id":"sample"}}
+{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"abc","spanId":"002","attributes":[{"key":"gen_ai.operation.name","value":{"stringValue":"chat"}},{"key":"gen_ai.usage.input_tokens","value":{"intValue":"15"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"6"}}]}]}]}]}
+{"traceId":"abc","spanId":"003","attributes":{"gen_ai.operation.name":"chat","gen_ai.usage.input_tokens":90,"gen_ai.conversation.id":"sample"}}

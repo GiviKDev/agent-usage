@@ -1,0 +1,19 @@
+{
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["**/.terraform/**", "dist/**", "coverage/**", "private/**"],
+  "overrides": [
+    {
+      "files": ["**/*.ts"],
+      "rules": {
+        "typescript/no-floating-promises": "error",
+        "typescript/no-misused-promises": "error"
+      }
+    },
+    {
+      "files": ["src/core/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": ["node:*", "vscode", "../**"] }]
+      }
+    }
+  ]
+}

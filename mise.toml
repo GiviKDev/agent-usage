@@ -1,0 +1,83 @@
+[tools]
+node = "26.15.1"
+prek = "0.6.2"
+pnpm = "12.31.0"
+tombi = "1.12.11"
+gh = "2.108.0"
+gitleaks = "8.30.1"
+rumdl = "0.4.5"
+lychee = "0.25.0"
+
+[tasks.demo]
+description = "Run the offline example with fictional usage"
+run = "node src/report.ts examples/usage.json examples/links.json"
+
+[tasks.test]
+description = "Run the offline attribution tests"
+run = 'node --test "tests/**/*.test.ts"'
+
+[tasks.check]
+description = "Validate the hook config and run all hooks"
+depends = [
+  "format-check",
+  "lint-typed",
+  "typecheck",
+  "lint-toml",
+  "repo:validate",
+  "docs",
+  "secrets",
+]
+run = ["prek validate-config prek.toml", "prek run --all-files"]
+
+[tasks.setup]
+run = "pnpm install --frozen-lockfile"
+
+[tasks.format]
+run = "pnpm exec oxfmt --write"
+
+[tasks.format-check]
+run = "pnpm exec oxfmt --check"
+
+[tasks.lint]
+run = "pnpm exec oxlint src tests"
+
+[tasks.lint-typed]
+run = "pnpm exec oxlint --type-aware src tests"
+
+[tasks.lint-toml]
+run = "tombi lint --offline mise.toml prek.toml .gitleaks-dir.toml"
+
+[tasks.docs]
+run = [
+  "rumdl check --disable MD013,MD060 README.md AGENTS.md docs .agents",
+  'lychee --offline --hidden --include-fragments=anchor-only README.md AGENTS.md "docs/**/*.md" ".agents/**/*.md"',
+]
+
+[tasks.secrets]
+run = "gitleaks dir --config .gitleaks-dir.toml --redact --no-banner --no-color ."
+
+[tasks.coverage]
+run = 'node --experimental-test-coverage --test-coverage-include="src/**/*.ts" --test-coverage-include-all --test "tests/**/*.test.ts"'
+
+[tasks.typecheck]
+run = "pnpm exec tsc --noEmit"
+
+[tasks."repo:validate"]
+run = "node src/repository.ts validate"
+
+[tasks."repo:plan"]
+run = "node src/repository.ts plan"
+
+[tasks."repo:apply"]
+run = "node src/repository.ts apply"
+
+[tasks.github-preview]
+run = "node src/github-preview.ts"
+
+[tasks.probe]
+description = "Check a local JSONL export for field coverage without printing values"
+run = "node src/probe.ts"
+
+[tasks.hooks]
+description = "Opt in to git hooks for this checkout"
+run = 'prek install --hook-command "mise exec -- prek"'

@@ -1,0 +1,6 @@
+[
+  {"session":"alpha","turn":"t1","work":["demo/board#42"],"prs":["demo/board#87","demo/board#89"]},
+  {"session":"alpha","turn":"t2","work":["demo/board#57"],"prs":["demo/board#87"]},
+  {"session":"alpha","turn":"t3","work":["demo/board#42","demo/board#57"]},
+  {"session":"beta","turn":"t1","work":["demo/board#57"]}
+]

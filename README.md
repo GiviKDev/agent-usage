@@ -1,0 +1,67 @@
+# Agent usage by work item
+
+Answer one question. How much **observed AI usage** went into a GitHub issue or pull request, even when a developer changed tasks in the same conversation?
+
+This is an offline prototype. It runs on sample data, calls no APIs, reads only the two files selected for a report and installs no hooks automatically. It cannot read your Copilot chat, measure billed credits or upload a report. See the [design and pilot](docs/design.md).
+
+## Engineering handoff
+
+Start with the [architecture decisions and prototype review](docs/architecture.md)
+and [validation plan and roadmap](docs/validation.md). Extend the offline tests
+before building an extension or enabling live telemetry.
+
+- [AHP desktop feasibility and privacy boundary](docs/ahp-feasibility.md)
+- [GitHub provisioning choices and API contracts](docs/github-api.md)
+- [GitHub-native repository configuration](docs/repository.md)
+- [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md) and [owner field definitions](github/fields.json)
+- [Synthetic correlation tests](tests/correlation.test.ts) and [offline delivery plans](tests/github-plan.test.ts)
+- [Copilot in VS Code, Agent Host and CLI](docs/copilot-evidence.md)
+- [Codex, Claude Code and OpenTelemetry](docs/provider-evidence.md)
+- [Alternatives and adoption tests](docs/market.md)
+- [Local engineering harness and release proposals](docs/harness.md)
+
+## Try it in VS Code
+
+Install [mise](https://mise.jdx.dev/getting-started.html) and Git. On Windows, `winget install --id jdx.mise --exact` installs mise. Restart VS Code after installing. Open the folder containing `mise.toml` directly. Review the configuration before trusting the checkout.
+
+```powershell
+mise trust
+mise install
+mise run setup
+mise run demo
+mise run test
+mise run check
+mise run github-preview
+mise run repo:validate
+```
+
+Or open **Terminal > Run Task > Agent usage: demo**. The tasks launch mise directly from the repository root. Initial tool and dependency installation needs internet access. No account, GitHub token or paid model is needed for validation. The attribution tests and demo run offline. The field preview reads a [fictional normalized snapshot](examples/github-snapshot.json), not your GitHub account. It never writes. Exit 2 means blocked, exit 1 means invalid input.
+
+Use a Git checkout for hook validation. Run `mise run hooks` once to opt into pre-commit checks. The hook invokes mise, so it must be on the committing process's PATH. No global Node, pnpm or Python installation is required. Install tools and dependencies before going offline.
+
+### Local checks
+
+- `mise run check` checks the working tree with Oxfmt, type-aware Oxlint, TypeScript, Tombi, Markdown lint, local links, Gitleaks and repository policy. It also runs prek and the full Node test suite, including core dependency boundaries.
+- `mise run format` writes formatting changes. Checks and hooks never auto-fix staged content.
+- `mise run coverage` reports line, branch and function coverage for TypeScript source, including unexecuted modules. Coverage is not proof of live provider support.
+- `mise run docs` runs rumdl and Lychee offline. Remote URLs are intentionally not fetched. Oxfmt owns table layout; long Markdown lines are allowed.
+- `mise run secrets` scans working files with redaction, excluding local caches and private data. The pre-commit hook separately checks the staged diff with stock Gitleaks rules.
+
+## Read the sample
+
+| Work                      | Calls | Input tokens |       Observed output tokens |
+| ------------------------- | ----: | -----------: | ---------------------------: |
+| demo/board#42             |     2 |        2,000 |                          400 |
+| demo/board#57             |     2 |          600 | 125, one call missing output |
+| Shared across both issues |     1 |          600 |                           90 |
+| Unassigned                |     1 |           70 |                           10 |
+| Total                     |     6 |        3,270 |                 625, partial |
+
+Edit `examples/links.json`. Move the second turn of session `alpha` from issue 57 to issue 42 and rerun the demo. Issue 42 now has 2,500 input tokens. The total stays 3,270. Session `beta` still belongs to issue 57. The same PR can link to multiple issues without multiplying spend.
+
+## Two independent commands
+
+- `mise exec -- node src/report.ts examples/usage.json examples/links.json` runs the normalized example. Supply two arrays using the same schema. IDs identify one source, trace and span. Use one collector namespace per import. Only supply leaf model calls as `chat`. The caller must resolve session and turn links. A work reference can be an existing PR. Keep supplementary links in `prs`.
+- `mise run probe -- examples/trace-sample.txt` checks JSON Lines for a subset of flat and OTLP span fields. This sample is synthetic. Two chat spans have IDs, only one shows both token fields. A missing field on a child may exist on a parent. Exit 2 means unsupported records or no chat spans. Exit 1 means unreadable or malformed input. This checks field presence only. It does not convert exports into the first command's inputs.
+
+Keep real exports outside the repository. The sample files are fictional. No raw trace, real issue title, prompt or credential belongs in a commit.

@@ -1,0 +1,14 @@
+{
+  "scope": "owner",
+  "fields": [
+    {
+      "name": "Estimated agent minutes",
+      "type": "number",
+      "unit": "minutes",
+      "purpose": "baseline"
+    },
+    { "name": "Observed agent minutes", "type": "number", "unit": "minutes", "purpose": "actual" },
+    { "name": "Estimated AI credits", "type": "number", "unit": "credits", "purpose": "baseline" },
+    { "name": "Observed AI credits", "type": "number", "unit": "credits", "purpose": "actual" }
+  ]
+}

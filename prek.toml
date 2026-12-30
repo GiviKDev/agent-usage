@@ -1,0 +1,40 @@
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "staged-secrets"
+name = "Staged secret scan"
+entry = "gitleaks git --staged --redact --no-banner --no-color"
+language = "system"
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "format"
+name = "Oxfmt"
+entry = "pnpm exec oxfmt --check"
+language = "system"
+files = '\.(ts|jsonc?|md|toml|ya?ml)$'
+exclude = '^(examples/|pnpm-lock\.yaml$)'
+
+[[repos.hooks]]
+id = "lint"
+name = "Oxlint"
+entry = "pnpm exec oxlint"
+language = "system"
+files = '^(src|tests)/.*\.ts$'
+
+[[repos.hooks]]
+id = "toml"
+name = "Tombi"
+entry = "tombi lint --offline"
+language = "system"
+files = '\.toml$'
+
+[[repos.hooks]]
+id = "attribution-tests"
+name = "Attribution invariants"
+entry = 'node --test "tests/**/*.test.ts"'
+language = "system"
+pass_filenames = false
+always_run = true

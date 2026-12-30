@@ -1,0 +1,8 @@
+{
+  "complete": true,
+  "remainingOwnerSlots": 10,
+  "remainingProjectSlots": 12,
+  "fields": [
+    {"name":"Estimated agent minutes","type":"number","purpose":"baseline","unit":"minutes","identityVerified":true,"visibility":"restricted","exposed":false}
+  ]
+}
