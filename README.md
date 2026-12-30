@@ -2,7 +2,9 @@
 
 Answer one question. How much **observed AI usage** went into a GitHub issue or pull request, even when a developer changed tasks in the same conversation?
 
-This is an offline prototype. It runs on sample data, calls no APIs, reads only the two files selected for a report and installs no hooks automatically. It cannot read your Copilot chat, measure billed credits or upload a report. See the [design and pilot](docs/design.md).
+The default report reads two local files, calls no APIs and installs no hooks. It cannot determine invoice cost or publish results. See the [design and pilot](docs/design.md).
+
+A separate [opt-in AHP experiment](docs/desktop-pilot.md) measured real Copilot turn usage in the VS Code Agents window without an extension. Use only with disposable fictional chats: the host sends conversation content in memory even though the helper outputs metadata only.
 
 ## Start with the delivery skill
 

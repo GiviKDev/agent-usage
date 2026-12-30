@@ -1,6 +1,6 @@
 # Validation plan and release gates
 
-2026-12-31 · Start here for the next engineering session. Read [decisions](architecture.md), [Copilot evidence](copilot-evidence.md) and [other providers](provider-evidence.md). No live mode has passed. No consent to collect or publish is implied by this plan.
+2026-12-31 · Start here for the next engineering session. Read [decisions](architecture.md), [Copilot evidence](copilot-evidence.md) and [other providers](provider-evidence.md). The [desktop pilot](desktop-pilot.md) verified turn usage, not automatic issue binding. No consent to collect or publish is implied by this plan.
 
 ## Baseline observed on the copied prototype
 
@@ -15,7 +15,7 @@ Windows, mise 2026.12.22 with repository pins Node 26.15.1 and prek 0.6.2. Used 
 
 First offline slice implemented: [correlation](../src/core/correlation.ts) passes the independent bucket oracle below, reverse order, 20 seeded permutations, duplicate routes, late-parent batch replay, issuer/chat isolation and malformed graph cases. This is a bounded batch reduction of preclassified facts, not a live decoder. [GitHub plan tests](../tests/github-plan.test.ts) run without GitHub access. See [AHP findings](ahp-feasibility.md) and [GitHub feasibility](github-api.md).
 
-[Accounting tests](../tests/accounting.test.ts) now cover snapshot replacement, counter reset, queued turns, late cancellation, revision conflicts and split/undo. [Probe privacy tests](../tests/privacy.test.ts) exercise output and error paths. These are separate offline experiments, not a connected importer. The synthetic AHP projection assumes a trustworthy monotonic revision per turn. Provider identity, live coverage, persistence privacy and delivery of metadata without content remain unverified. No live mode has passed.
+[Accounting tests](../tests/accounting.test.ts) now cover snapshot replacement, counter reset, queued turns, late cancellation, revision conflicts and split/undo. [Probe privacy tests](../tests/privacy.test.ts) exercise output and error paths. These are separate offline experiments, not a connected importer. The synthetic AHP projection assumes a trustworthy monotonic revision per turn. Provider identity, live coverage, persistence privacy and delivery of metadata without content remain unverified. The [desktop pilot](desktop-pilot.md) verified turn usage, not automatic issue binding.
 
 Write an independent expected ledger before a reducer. Keep the current report as a regression oracle for its own narrower inputs. Use fictional IDs. First test a host wrapper, runtime invocation, nested tool, subagent invocation and chat leaves. Give all wrappers misleading token totals and repeat root AI units on children. Root units below are fictional nano-AIU, not prices.
 

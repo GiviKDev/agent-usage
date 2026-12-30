@@ -86,3 +86,7 @@ run = "node src/probe.ts"
 [tasks.hooks]
 description = "Opt in to git hooks for this checkout"
 run = 'prek install --hook-command "mise exec -- prek"'
+
+[tasks.ahp-pilot]
+description = "Opt-in: inspect a disposable folderless Copilot chat on Windows"
+run = "node src/ahp-pilot.ts"
