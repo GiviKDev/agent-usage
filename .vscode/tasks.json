@@ -2,6 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Agent usage: list folderless pilot candidates (opt-in)",
+      "type": "process",
+      "command": "mise",
+      "args": ["run", "ahp-pilot", "--", "--list"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
       "label": "Agent usage: delivery sample",
       "type": "process",
       "command": "mise",

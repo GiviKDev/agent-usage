@@ -1,8 +1,8 @@
 # P0.1 · Can an ordinary VS Code session be metered through AHP?
 
-2026-12-31 · Source review, not a live test. Pinned upstream revisions below are not a claim about any installed editor. No sessions opened, hooks installed or telemetry enabled.
+Superseded in part by the [live desktop pilot](desktop-pilot.md): supported CLI discovery and direct AHP subscription worked for a disposable Copilot chat. The following is the initial source review. Pinned upstream revisions below are not a claim about any installed editor. No sessions opened, hooks installed or telemetry enabled.
 
-**Decision: no-go for a default passive desktop AHP observer on current evidence.** AHP has useful accounting data, but two requirements remain unmet: a supported way for a third-party extension to observe an existing local desktop chat, and a projection that excludes content before delivery. Do not build a client that reads conversations and discards them afterward. Keep the synthetic accounting experiment independent of transport. Evaluate [opt-in Copilot telemetry](copilot-evidence.md) separately; it does not solve task intent either.
+**Decision: no-go for a default passive desktop AHP observer on current evidence.** AHP has useful accounting data, but two requirements remain unmet: a supported way for a third-party extension to observe an existing local desktop chat, and a projection that excludes content before delivery. Never use a content-bearing subscription by default. Restrict the explicit pilot to fictional chats. Keep the synthetic accounting experiment independent of transport. Evaluate [opt-in Copilot telemetry](copilot-evidence.md) separately; it does not solve task intent either.
 
 ## What the sources establish
 

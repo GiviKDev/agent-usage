@@ -30,7 +30,7 @@ The offline report accepts normalized calls and explicit turn mappings. The JSON
 
 ## Next development task
 
-Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. No live adapter has passed. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
+Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. The [desktop pilot](docs/desktop-pilot.md) verified folderless Copilot turn usage, not automatic ownership. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
 
 The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. Next prove a safe metadata path and independent task binding without requiring an extension UI. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
 
