@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { report } from '../src/core/report.ts';
+import { delivery, report } from '../src/core/report.ts';
 import { probe } from '../src/probe.ts';
 import { readFileSync } from 'node:fs';
 import events from '../examples/usage.json' with { type: 'json' };
@@ -96,4 +96,52 @@ await test('output contains only aggregate metadata and is replay-safe', () => {
 await test('an existing PR can be the primary work item', () => {
   const r = report([call], [{ ...links[0], work: ['Demo/Board#87', 'demo/board#87'] }]);
   assert.equal(r.groups[0]?.bucket, 'demo/board#87');
+});
+
+await test('delivery scopes one issue, removes replay and excludes shared work and PR copies', () => {
+  const r = delivery(events, links, 'Demo/Board#42');
+  assert.equal(r.coverage, 'observed');
+  assert.deepEqual(r.turns, [
+    {
+      calls: 2,
+      input: 2000,
+      output: 400,
+      missingInput: 0,
+      missingOutput: 0,
+      requests: [
+        { input: 1200, output: 300 },
+        { input: 800, output: 100 },
+      ],
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(r), /alpha|beta|#57|#87|#89|trace|span/);
+  assert.equal(delivery(events, links, 'demo/board#87').coverage, 'unavailable');
+  const partial = delivery(events, links, 'demo/board#57');
+  assert.equal(partial.coverage, 'partial');
+  assert.equal(partial.turns.length, 2);
+  assert.equal(partial.observed?.missingOutput, 1);
+});
+
+await test('delivery isolates chat reuse and distinguishes missing observations from measured zero', () => {
+  const target = 'demo/board#42';
+  const mapped = [
+    { ...links[0], chat: 'first' },
+    { ...links[0], chat: 'second' },
+  ];
+  const first = { ...call, chat: 'first', input: 0, output: 0 };
+  const second = { ...call, chat: 'second', span: 'other' };
+  const partial = delivery([first, { ...call, span: 'unscoped' }], mapped, target);
+  assert.equal(partial.missingTurns, 1);
+  assert.equal(partial.observed?.input, 0);
+  assert.equal(partial.coverage, 'partial');
+  assert.equal(delivery([first, second], mapped, target).coverage, 'observed');
+  assert.equal(delivery([call], mapped, target).coverage, 'unavailable');
+  assert.equal(
+    delivery([{ ...first, input: null, output: null }], mapped, target).coverage,
+    'unavailable',
+  );
+  assert.throws(
+    () => delivery([first, { ...first, chat: 'second' }], mapped, target),
+    /Conflicting/,
+  );
 });

@@ -18,6 +18,10 @@ Read [README](README.md) and [the original design](docs/design.md) before changi
 - Keep .vscode/tasks.json aligned with mise tasks. Prefer Node built-ins for the CLI. Justify any added dependency.
 - Use fictional data in fixtures, examples and issue reports. Work only inside this repository unless explicitly asked. Keep raw traces, prompts, user paths, credentials and unrelated personal or client material out of Git.
 
+## Delivery workflow
+
+For issue implementation, PR review, new work, switches and usage summaries, use the [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md). A verified mapping may support a report; the skill's own proposal cannot verify itself. Continue delivery when metering is unavailable. No extension required.
+
 ## Current boundary
 
 GitHub is the primary work and reporting surface. After opt-in, normal work must require no analytics commands, timers, per-turn confirmations or cleanup. Skills can propose intent; require independent evidence for attribution. See [automatic attribution](docs/architecture.md#automatic-attribution).
@@ -28,7 +32,7 @@ The offline report accepts normalized calls and explicit turn mappings. The JSON
 
 Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. No live adapter has passed. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
 
-The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. Next prove a safe metadata path and independent task binding before adding an extension UI. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
+The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. Next prove a safe metadata path and independent task binding without requiring an extension UI. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
 
 For a live pilot, follow docs/design.md in an isolated personal profile with the developer's consent. Never enable telemetry automatically. Record versions, coverage and limitations without retaining prompt content. A Codex session cannot by itself validate the Copilot adapter.
 

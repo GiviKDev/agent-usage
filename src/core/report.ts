@@ -24,6 +24,10 @@ function key(...values: unknown[]) {
   return JSON.stringify(values.map(id));
 }
 
+function turnKeyFor(session: unknown, chat: unknown, turn: unknown) {
+  return JSON.stringify([id(session), chat == null ? null : id(chat), id(turn)]);
+}
+
 function references(list: unknown) {
   if (!Array.isArray(list)) throw new Error('Expected a list of references');
   return [
@@ -59,15 +63,40 @@ function add(group: Totals, input: number | null, output: number | null) {
 // Both inputs must belong to one workspace and one collector namespace.
 // The adapter must supply leaf chat spans only. PRs are evidence, never a multiplier.
 export function report(events: unknown, links: unknown) {
+  return reduce(events, links).result;
+}
+
+type Detail = Totals & { requests: { input: number | null; output: number | null }[] };
+
+// Only disclose the selected item's measurements, never raw join keys or other work.
+export function delivery(events: unknown, links: unknown, target: string) {
+  const bucket = references([target])[0]!;
+  const { result, details } = reduce(events, links, bucket);
+  const observed = result.groups.find((g) => g.bucket === bucket) ?? null;
+  const turns = [...details.values()];
+  const missingTurns = turns.filter((t) => !t.calls).length;
+  const coverage =
+    !observed || (observed.input === null && observed.output === null)
+      ? 'unavailable'
+      : missingTurns || observed.missingInput || observed.missingOutput
+        ? 'partial'
+        : 'observed';
+  return { target: bucket, coverage, observed, missingTurns, turns };
+}
+
+function reduce(events: unknown, links: unknown, target?: string) {
+  const details = new Map<string, Detail>();
   const byTurn = new Map<string, string | undefined>(),
     seen = new Map<string, string>(),
     groups = new Map<string, Group>();
   const result = { observed: totals(), duplicates: 0, excluded: 0, groups: [] as Group[] };
   for (const link of rows(links)) {
-    const k = key(link.session, link.turn);
+    const k = turnKeyFor(link.session, link.chat, link.turn);
     if (byTurn.has(k)) throw new Error('Ambiguous turn mapping');
     references(link.prs ?? []);
     const refs = references(link.work);
+    if (target && refs.length === 1 && refs[0] === target)
+      details.set(k, { ...totals(), requests: [] });
     byTurn.set(k, refs.length > 1 ? 'shared ' + refs.join(' + ') : refs[0]);
   }
   let source: string | undefined;
@@ -84,19 +113,26 @@ export function report(events: unknown, links: unknown) {
       output = count(e.output);
     const session = e.session == null ? null : id(e.session);
     const turn = e.turn == null ? null : id(e.turn);
-    const signature = JSON.stringify([session, turn, input, output]);
+    const chat = e.chat == null ? null : id(e.chat);
+    const signature = JSON.stringify([session, chat, turn, input, output]);
     if (seen.has(k)) {
       if (seen.get(k) !== signature) throw new Error('Conflicting duplicate span');
       result.duplicates++;
       continue;
     }
     seen.set(k, signature);
-    const bucket = (session && turn && byTurn.get(key(session, turn))) || 'unassigned';
+    const turnKey = session && turn ? turnKeyFor(session, chat, turn) : null;
+    const detail = turnKey && details.get(turnKey);
+    if (detail) {
+      add(detail, input, output);
+      detail.requests.push({ input, output });
+    }
+    const bucket = (turnKey && byTurn.get(turnKey)) || 'unassigned';
     const group = groups.get(bucket) ?? { bucket, ...totals() };
     groups.set(bucket, group);
     add(group, input, output);
     add(result.observed, input, output);
   }
   result.groups = [...groups.values()].sort((a, b) => a.bucket.localeCompare(b.bucket, 'en'));
-  return result;
+  return { result, details };
 }

@@ -4,6 +4,12 @@ Answer one question. How much **observed AI usage** went into a GitHub issue or 
 
 This is an offline prototype. It runs on sample data, calls no APIs, reads only the two files selected for a report and installs no hooks automatically. It cannot read your Copilot chat, measure billed credits or upload a report. See the [design and pilot](docs/design.md).
 
+## Start with the delivery skill
+
+Use the [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md) in a compatible agent. Try "Implement #42", "Review PR #87" or "Switch to #57". It plans issue and PR changes, keeps estimates separate from actuals and previews summaries. It does not automatically observe a chat or publish usage.
+
+For a synthetic single-issue report, run `mise run delivery -- 'demo/board#42' examples/usage.json examples/links.json` after setup. One mapped turn has two distinct requests: 2,000 input and 400 output tokens combined. The [evidence contract](.agents/skills/github-delivery/references/usage.md) explains why these are not credits or billed cost.
+
 ## Engineering handoff
 
 Start with the [architecture decisions and prototype review](docs/architecture.md)
