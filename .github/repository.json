@@ -1,6 +1,6 @@
 {
   "name": "agent-usage",
-  "visibility": "private",
+  "visibility": "public",
   "settings": {
     "description": "Local-first AI usage attribution for GitHub engineering work.",
     "has_issues": true,

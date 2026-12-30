@@ -1,6 +1,7 @@
 {
   "name": "agent-usage",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "devDependencies": {
     "@types/node": "26.6.12",

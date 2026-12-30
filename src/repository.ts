@@ -19,10 +19,10 @@ export function validate(x: unknown) {
     !record(x) ||
     Object.keys(x).length !== 3 ||
     x.name !== 'agent-usage' ||
-    x.visibility !== 'private' ||
+    x.visibility !== 'public' ||
     !record(x.settings)
   )
-    throw new Error('Expected private agent-usage baseline');
+    throw new Error('Expected public agent-usage baseline');
   const settings = x.settings;
   if (
     Object.keys(settings).length !== keys.length ||
@@ -91,7 +91,7 @@ export function reconcile(api: Api, target: string, create = false, approved?: s
       operation: 'create',
       target,
       ownerId: user.id,
-      after: { name: desired.name, private: true, auto_init: false, ...desired.settings },
+      after: { name: desired.name, private: false, auto_init: false, ...desired.settings },
     };
   }
   const plan = discover();

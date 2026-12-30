@@ -65,3 +65,7 @@ Edit `examples/links.json`. Move the second turn of session `alpha` from issue 5
 - `mise run probe -- examples/trace-sample.txt` checks JSON Lines for a subset of flat and OTLP span fields. This sample is synthetic. Two chat spans have IDs, only one shows both token fields. A missing field on a child may exist on a parent. Exit 2 means unsupported records or no chat spans. Exit 1 means unreadable or malformed input. This checks field presence only. It does not convert exports into the first command's inputs.
 
 Keep real exports outside the repository. The sample files are fictional. No raw trace, real issue title, prompt or credential belongs in a commit.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
