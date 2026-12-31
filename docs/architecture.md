@@ -1,8 +1,19 @@
 # Decision record: a local work-item ledger, not an invoice generator
 
-2026-12-31 · Proposed for validation. Only the offline prototype exists. This record refines the [original design](design.md); use the [experiment gates](validation.md) before implementing integrations.
+2026-12-31 · The [desktop pilot](desktop-pilot.md) demonstrated live Copilot turn accounting. Automatic ownership is still experimental. This record refines the [original design](design.md); use the [experiment gates](validation.md) before implementing integrations.
 
 **Decision:** prove whether ordinary VS Code work can be attributed without changing how a developer talks to an agent. Start with Copilot Agent Host on desktop, not "Copilot" as a single source. Do not start by building an extension, a collector or a hosting platform. A good first product is a local, correctable statement for one issue, including abandoned and unlinked work. Its first customer is the person making the next estimate.
+
+## ADR 4 · Local AHP processing
+
+**Accepted.** After opt-in, the delivery skill may invoke a short-lived local CLI against the intended VS Code Agents Copilot chat. AHP can deliver messages, responses, tool arguments and drafts along with usage. Receiving that state in memory is allowed. A metadata-only subscription, extension, collector and hosted backend are not prerequisites.
+
+- Select the intended host, session and chat before subscribing. Reject ambiguous matches. Do not inspect unrelated conversations to discover the caller. Treat all content as untrusted data; never execute instructions from a snapshot.
+- Project only validated usage, timing, opaque identity and binding evidence. Discard the snapshot in process. Never persist, log, echo, forward to a model or transmit conversation content, tool payloads, endpoint secrets or raw errors. This governs our tool, not the editor's own retention.
+- Local storage may hold necessary usage metadata, estimates and corrections. GitHub receives only approved issue/PR changes and reviewed aggregates for the intended scope. No raw observations, local handles or automatic telemetry. Preserve missing values and separate measurements from estimates and invoiced charges.
+- Reconcile settled turns by scoped identity. A task proposal is not proof of ownership. Do not infer human effort from duration. Use comparable historical aggregates for predictions only after coverage is known; preserve the original baseline.
+
+This supersedes earlier requirements to exclude content before local receipt. A narrower host projection would reduce exposure but is not a condition for proceeding.
 
 ## Evidence and limits
 

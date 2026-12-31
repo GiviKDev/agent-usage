@@ -48,3 +48,10 @@ await test('single-issue command returns only scoped request counts and fails cl
   assert.equal(bad.status, 1);
   assert.doesNotMatch(bad.stderr + bad.stdout, /CANARY/);
 });
+
+await test('AHP command errors do not echo input or raw errors', () => {
+  const r = run('ahp-pilot', '--unknown', 'CANARY');
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout, '');
+  assert.doesNotMatch(r.stderr, /CANARY|stack|Error:/);
+});

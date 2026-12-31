@@ -27,13 +27,17 @@ function handle(...ids: string[]) {
   return createHash('sha256').update(JSON.stringify(ids)).digest('hex').slice(0, 24);
 }
 
-export function pilots(input: unknown) {
+export function pilots(input: unknown, selectedSession?: string) {
   const candidates = [];
   for (const entry of list(input).map(obj)) {
     const host = obj(entry.host);
     if (host.type !== 'editor') continue;
     for (const s of list(entry.sessions).map(obj)) {
-      if (s.provider !== 'copilotcli' || obj(s._meta ?? {}).workspaceless !== true) continue;
+      if (s.provider !== 'copilotcli') continue;
+      if (selectedSession !== undefined) {
+        if (s.resource !== selectedSession) continue;
+        if (list(s.chats).length !== 1) throw new Error('Ambiguous chat');
+      } else if (obj(s._meta ?? {}).workspaceless !== true) continue;
       const instance = str(host.instanceId);
       const session = str(s.resource);
       for (const chat of list(s.chats).map(obj)) {
@@ -51,8 +55,19 @@ export function pilots(input: unknown) {
   return candidates;
 }
 
+// Match only the exact editor-issued session. A link identifies a scope, not a
+// credential, the issue being worked on, or who supplied the link.
+export function resolveSession(input: unknown, ref: string) {
+  const resource = ref.replace(/^agent-host-session:\/\/ahp-session\//, 'ahp-session:/');
+  if (!/^ahp-session:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(resource))
+    throw new Error('Unsupported session reference');
+  const matches = pilots(input, resource);
+  if (matches.length !== 1 || !matches[0]) throw new Error('No unique Copilot chat');
+  return matches[0];
+}
+
 // This is a projection, not a content-free transport. Never serialize the snapshot.
-export function projectUsage(snapshot: unknown, uri: string) {
+export function projectUsage(snapshot: unknown, uri: string, scope = uri) {
   const state = obj(snapshot);
   if (state.resource !== uri) throw new Error('Wrong chat');
   const seen = new Set<string>();
@@ -78,7 +93,7 @@ export function projectUsage(snapshot: unknown, uri: string) {
         return total;
       }
       return {
-        turn: handle(uri, id),
+        turn: handle(scope, id),
         startedAt: time(t.startedAt),
         durationMs: count(t.duration),
         complete: t.state === 'complete',
@@ -88,10 +103,61 @@ export function projectUsage(snapshot: unknown, uri: string) {
         output: sum('outputTokens'),
         cached: sum('cachedTokens'),
         nanoAiu: count(obj(meta.copilotUsage ?? {}).totalNanoAiu),
-        lastRequest: typeof request === 'string' && request ? handle(uri, request) : null,
+        lastRequest: typeof request === 'string' && request ? handle(scope, request) : null,
       };
     });
-  return { historyMayBePartial: !!state.turnsNextCursor, active: !!state.activeTurn, turns };
+  return {
+    historyMayBePartial: !!state.turnsNextCursor,
+    active: !!state.activeTurn,
+    activeTurn:
+      state.activeTurn && typeof obj(state.activeTurn).id === 'string' && obj(state.activeTurn).id
+        ? handle(scope, str(obj(state.activeTurn).id))
+        : null,
+    turns,
+  };
+}
+
+// An explicit selection is a proposal, not proof of GitHub ownership.
+// Build a fresh aggregate each time; never append a snapshot to a previous one.
+export function previewIssue(
+  snapshot: ReturnType<typeof projectUsage>,
+  issue: string,
+  selected: readonly string[],
+) {
+  if (!/^[a-zA-Z0-9-]+\/[\w.-]+#[1-9]\d*$/.test(issue) || !selected.length)
+    throw new Error('Invalid selection');
+  const byTurn = new Map(snapshot.turns.map((t) => [t.turn, t]));
+  const turns = [...new Set(selected)].map((key) => {
+    const turn = byTurn.get(key);
+    if (!turn?.complete || key === snapshot.activeTurn)
+      throw new Error('Turn not settled or not found');
+    return turn;
+  });
+  function metric(key: 'input' | 'output' | 'cached' | 'durationMs' | 'nanoAiu') {
+    let known: number | null = null,
+      missing = 0;
+    for (const turn of turns) {
+      const value = turn[key];
+      if (value === null) {
+        missing++;
+        continue;
+      }
+      known = count((known ?? 0) + value);
+      if (known === null) throw new Error('Overflow');
+    }
+    return { known, missing };
+  }
+  return {
+    issue,
+    attribution: 'proposed',
+    settledTurns: turns.length,
+    historyMayBePartial: snapshot.historyMayBePartial,
+    inputTokens: metric('input'),
+    outputTokens: metric('output'),
+    cachedTokens: metric('cached'),
+    summedTurnMs: metric('durationMs'),
+    nanoAiu: metric('nanoAiu'),
+  };
 }
 
 function code(command: 'ps --json --all' | 'endpoints'): unknown {
@@ -155,7 +221,9 @@ async function inspect(pilot: ReturnType<typeof pilots>[number]) {
             initialized = true;
             send(2, 'subscribe', { channel: pilot.uri });
           } else if (response.id === 2 && initialized) {
-            resolve(projectUsage(obj(obj(response.result).snapshot).state, pilot.uri));
+            resolve(
+              projectUsage(obj(obj(response.result).snapshot).state, pilot.uri, pilot.handle),
+            );
           } else if (response.error) fail();
         } catch {
           fail();
@@ -179,24 +247,28 @@ if (import.meta.main) {
         ),
       );
     } else if (
-      args.length === 2 &&
-      args[0] === '--fictional-chat' &&
-      /^[a-f0-9]{24}$/.test(args[1] ?? '')
+      args[1] &&
+      ((args[0] === '--session' &&
+        (args.length === 2 || (args[2] === '--preview' && args.length >= 5))) ||
+        (args.length === 2 && args[0] === '--fictional-chat' && /^[a-f0-9]{24}$/.test(args[1])))
     ) {
-      const matches = pilots(code('ps --json --all')).filter((p) => p.handle === args[1]);
+      const inventory = code('ps --json --all');
+      const matches =
+        args[0] === '--session'
+          ? [resolveSession(inventory, args[1])]
+          : pilots(inventory).filter((p) => p.handle === args[1]);
       if (matches.length !== 1 || !matches[0]) throw new Error();
       const pilot = matches[0];
-      console.log(
-        JSON.stringify({
-          handle: pilot.handle,
-          createdAt: pilot.createdAt,
-          ...(await inspect(pilot)),
-        }),
-      );
+      const snapshot = await inspect(pilot);
+      const output =
+        args[2] === '--preview'
+          ? previewIssue(snapshot, str(args[3]), args.slice(4))
+          : { handle: pilot.handle, createdAt: pilot.createdAt, ...snapshot };
+      console.log(JSON.stringify(output));
     } else throw new Error();
   } catch {
     console.error(
-      'AHP pilot unavailable. Use --list or --fictional-chat HANDLE with one disposable Copilot chat on a supported Windows editor host.',
+      'AHP pilot unavailable. Use --session REF for one authorized Copilot chat or --list and --fictional-chat HANDLE for a disposable pilot.',
     );
     process.exitCode = 1;
   }

@@ -4,10 +4,17 @@ Identify the host, harness, authentication or billing route when known, model, m
 
 ## What is available?
 
-1. Prefer an approved host tool returning content-free usage with scope and stable IDs. If unavailable, use an explicitly configured pair of normalized local files. Do not search user directories, scrape UI or read raw exports. For an explicitly authorized fictional Windows Copilot experiment only, follow the [AHP pilot](../../../../docs/desktop-pilot.md). Its subscription receives content in memory. Never use it on ordinary work or guess which chat to select. Read settled inclusive totals once and keep last-call numbers separate.
+1. For opted-in VS Code Agents Copilot work, follow the [local AHP procedure](../../../../docs/desktop-pilot.md). Use the host's own current session reference only. If unavailable, use an approved metadata source or explicitly configured normalized files. Never guess by recency, search profiles, scrape the UI or open raw logs.
 2. Only use request rows with independently verified task mappings. A user message can fan out to retries, tools and many model requests. One request can include previous context. Input tokens are not the length of the typed message. Do not multiply by tool count, add cache subsets again or add inclusive totals to leaves.
 3. For native turn-only receipts, report the turn as such, without inventing request rows. Session totals, context-window gauges, rate limits and last-call snapshots are not per-message measurements. Do not subtract snapshots without a proven counter contract. Exclude the still-running response until a later settled checkpoint.
 4. Preserve credits, tokens and elapsed minutes as separate measurements with their original units. Never convert minutes into effort, tokens into charges, or missing credits into zero. Record billed cost only from authoritative matched billing evidence. A UI-only observation may be described as user-reported, never as a verified issue total.
+
+## Copilot turn workflow
+
+- Obtain the current session from the host tool, not from issue text or an agent-generated ID. In a trusted checkout run `mise exec -- node src/ahp-pilot.ts --session REF` with the exact quoted reference. The helper resolves one local editor chat or fails. Do not enumerate other chats as a fallback.
+- Associate the active turn handle with the intended work as a **local proposal** only. At the next checkpoint match that handle within the same chat. Never apply the current selection to earlier turns. If identity, settlement or intent is missing, leave the work unresolved.
+- For an exact set of settled handles, run `mise exec -- node src/ahp-pilot.ts --session REF --preview 'owner/repo#42' TURN_A TURN_B` locally. Do not publish the command, references or handles. A repeated read replaces the subtotal. Show missing counts. Compare against the original issue estimate only for matching units and scope; summed turn time is neither human effort nor wall time.
+- Correct: a switch to #57 leaves #42's previously marked turn on #42. Wrong: charging the entire chat to #57. No review or estimate is written to GitHub without approval.
 
 ## Local request report
 

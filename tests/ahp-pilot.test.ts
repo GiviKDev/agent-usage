@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pilots, projectUsage } from '../src/ahp-pilot.ts';
+import { pilots, projectUsage, resolveSession, previewIssue } from '../src/ahp-pilot.ts';
 
 const uri = 'ahp-chat:/CANARY';
 const timestamp = '2026-01-01T00:00:00.000Z';
@@ -77,4 +77,71 @@ await test('missing or invalid totals never fall back to the final request or to
   assert.equal(result.turns[0]?.input, null);
   assert.equal(result.turns[0]?.nanoAiu, null);
   assert.doesNotMatch(JSON.stringify(result), /CANARY/);
+});
+
+await test('exact session and link select one Copilot chat even with concurrent workspaces', () => {
+  const uuid = '12345678-1234-1234-1234-123456789012';
+  const resource = 'ahp-session:/' + uuid;
+  const scoped = { ...session, resource, _meta: { workspaceless: false } };
+  const inventory = [{ host, sessions: [session, scoped] }];
+  const candidate = resolveSession(inventory, resource);
+  assert.equal(candidate.uri, uri);
+  assert.deepEqual(
+    resolveSession(inventory, 'agent-host-session://ahp-session/' + uuid),
+    candidate,
+  );
+  assert.throws(() => resolveSession(inventory, resource + '/other'));
+  assert.throws(() => resolveSession(inventory, resource + '?chat=other'));
+  assert.throws(() => resolveSession([...inventory, ...inventory], resource));
+  for (const bad of [
+    { ...scoped, provider: 'codex' },
+    { ...scoped, chats: [] },
+    { ...scoped, chats: [...scoped.chats, { resource: 'ahp-chat:/other' }] },
+  ]) {
+    assert.throws(() => resolveSession([{ host, sessions: [bad] }], resource));
+  }
+});
+
+await test('active turn handle survives settlement without leaking draft, tool data or usage', () => {
+  const live = projectUsage(
+    { ...snapshot, turns: [], activeTurn: { ...turn, secret: 'CANARY' } },
+    uri,
+  );
+  assert.ok(live.activeTurn);
+  assert.equal(live.turns.length, 0);
+  assert.doesNotMatch(JSON.stringify(live), /CANARY|secret|inputTokens|responseParts/);
+  assert.equal(live.activeTurn, projectUsage(snapshot, uri).turns[0]?.turn);
+  assert.equal(projectUsage(snapshot, uri).activeTurn, null);
+});
+
+await test('issue preview is a proposed subtotal, not a copy of the session', () => {
+  const receipt = projectUsage(
+    {
+      ...snapshot,
+      turns: [
+        turn,
+        { ...turn, id: 'other', usage: {} },
+        { ...turn, id: 'cancelled', state: 'cancelled' },
+      ],
+    },
+    uri,
+  );
+  const [a, b, c] = receipt.turns;
+  assert.ok(a && b && c);
+  const r = previewIssue(receipt, 'demo/repo#42', [a.turn, a.turn, b.turn]);
+  assert.equal(r.attribution, 'proposed');
+  assert.equal(r.settledTurns, 2);
+  assert.deepEqual(r.inputTokens, { known: 15, missing: 1 });
+  assert.deepEqual(r.nanoAiu, { known: 12, missing: 1 });
+  assert.deepEqual(r.summedTurnMs, { known: 126, missing: 0 });
+  assert.deepEqual(previewIssue(receipt, 'demo/repo#42', [b.turn]).inputTokens, {
+    known: null,
+    missing: 1,
+  });
+  assert.ok(!JSON.stringify(r).includes(a.turn));
+  assert.doesNotMatch(JSON.stringify(r), /CANARY|startedAt|lastRequest/);
+  for (const keys of [[], [c.turn], ['unknown']])
+    assert.throws(() => previewIssue(receipt, 'demo/repo#42', keys));
+  assert.throws(() => previewIssue({ ...receipt, activeTurn: a.turn }, 'demo/repo#42', [a.turn]));
+  assert.throws(() => previewIssue(receipt, 'bad reference', [a.turn]));
 });

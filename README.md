@@ -4,7 +4,7 @@ Answer one question. How much **observed AI usage** went into a GitHub issue or 
 
 The default report reads two local files, calls no APIs and installs no hooks. It cannot determine invoice cost or publish results. See the [design and pilot](docs/design.md).
 
-A separate [opt-in AHP experiment](docs/desktop-pilot.md) measured real Copilot turn usage in the VS Code Agents window without an extension. Use only with disposable fictional chats: the host sends conversation content in memory even though the helper outputs metadata only.
+The [local AHP helper](docs/desktop-pilot.md) reads settled Copilot turns in the VS Code Agents window without an extension. After opt-in, the CLI processes one selected chat in memory. It does not save messages or send them to a backend. An issue preview is a proposal, not a GitHub write.
 
 ## Start with the delivery skill
 
