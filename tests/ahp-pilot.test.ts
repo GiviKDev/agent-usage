@@ -140,8 +140,34 @@ await test('issue preview is a proposed subtotal, not a copy of the session', ()
   });
   assert.ok(!JSON.stringify(r).includes(a.turn));
   assert.doesNotMatch(JSON.stringify(r), /CANARY|startedAt|lastRequest/);
-  for (const keys of [[], [c.turn], ['unknown']])
+  const mixed = previewIssue(receipt, 'demo/repo#42', [a.turn, c.turn, c.turn]);
+  assert.equal(mixed.cancelledTurns, 1);
+  assert.equal(mixed.settledTurns, 2);
+  assert.deepEqual(mixed.inputTokens, { known: 30, missing: 0 });
+  assert.deepEqual(mixed.nanoAiu, { known: 24, missing: 0 });
+  for (const keys of [[], ['unknown']])
     assert.throws(() => previewIssue(receipt, 'demo/repo#42', keys));
   assert.throws(() => previewIssue({ ...receipt, activeTurn: a.turn }, 'demo/repo#42', [a.turn]));
   assert.throws(() => previewIssue(receipt, 'bad reference', [a.turn]));
+});
+
+await test('unmetered cancellation stays unknown and unsettled states remain ineligible', () => {
+  const receipt = projectUsage(
+    {
+      ...snapshot,
+      turns: [
+        { ...turn, id: 'cancel', state: 'cancelled', usage: {} },
+        { ...turn, id: 'pending', state: 'running' },
+        { ...turn, id: 'unexpected', state: 'future' },
+      ],
+    },
+    uri,
+  );
+  const [cancel, pending, unexpected] = receipt.turns;
+  assert.ok(cancel && pending && unexpected);
+  const subtotal = previewIssue(receipt, 'demo/repo#42', [cancel.turn]);
+  assert.deepEqual(subtotal.nanoAiu, { known: null, missing: 1 });
+  assert.deepEqual(subtotal.inputTokens, { known: null, missing: 1 });
+  for (const row of [pending, unexpected])
+    assert.throws(() => previewIssue(receipt, 'demo/repo#42', [row.turn]));
 });

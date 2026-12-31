@@ -97,6 +97,7 @@ export function projectUsage(snapshot: unknown, uri: string, scope = uri) {
         startedAt: time(t.startedAt),
         durationMs: count(t.duration),
         complete: t.state === 'complete',
+        cancelled: t.state === 'cancelled',
         input: sum('inputTokens'),
         lastCallInput: count(usage.inputTokens),
         lastCallOutput: count(usage.outputTokens),
@@ -129,7 +130,7 @@ export function previewIssue(
   const byTurn = new Map(snapshot.turns.map((t) => [t.turn, t]));
   const turns = [...new Set(selected)].map((key) => {
     const turn = byTurn.get(key);
-    if (!turn?.complete || key === snapshot.activeTurn)
+    if (!turn || (!turn.complete && !turn.cancelled) || key === snapshot.activeTurn)
       throw new Error('Turn not settled or not found');
     return turn;
   });
@@ -151,6 +152,7 @@ export function previewIssue(
     issue,
     attribution: 'proposed',
     settledTurns: turns.length,
+    cancelledTurns: turns.filter((turn) => turn.cancelled).length,
     historyMayBePartial: snapshot.historyMayBePartial,
     inputTokens: metric('input'),
     outputTokens: metric('output'),
