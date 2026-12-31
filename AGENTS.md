@@ -36,7 +36,7 @@ The offline report accepts normalized calls and explicit turn mappings. The JSON
 
 Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. The [desktop pilot](docs/desktop-pilot.md) verified folderless and repository-backed Copilot turn usage, not automatic ownership. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
 
-The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. Next verify inside-worktree helper invocation and stable replay of independent task bindings. A short turn can finish before polling sees it. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
+The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. The local --suggest mode is opt-in and proposes only; never publish its results as verified actuals. Next verify agent-initiated invocation from a fresh worktree and stable replay of independent task bindings. A short turn can finish before polling sees it. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
 
 For a live OTel pilot, follow docs/design.md in an isolated personal profile with the developer's consent. Never enable telemetry automatically. Record versions, coverage and limitations without retaining prompt content. A Codex session cannot by itself validate the Copilot adapter.
 

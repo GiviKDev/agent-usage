@@ -37,3 +37,17 @@ Windows, VS Code 1.151.1, local editor AHP 1.2.0, Copilot provider. The driver c
 - **Replay limits:** only one of the three completed exercises was still active at the first post-dispatch poll. Earlier handles stopped matching on a later read of the same session; newly read handles worked on two consecutive reads. Token and nano-AIU totals remained consistent, but one duration changed from 3,668 to 3,447 ms. Cause unknown. Fail closed on stale handles. Do not remap by amount, timestamp or position, or append a refreshed snapshot as another charge.
 
 Next: make the helper available inside a fresh worktree and verify the skill records a host-bound receipt at submission. Test short turns, cancellation and replay across host lifecycle changes before enabling automatic GitHub updates.
+
+## Local suggestion trial
+
+Windows, VS Code 1.151.1, AHP 1.2.0. A controlled client submitted four more fictional messages to the same repository-backed Copilot chat. The driver knew the expected labels; the helper received only the host session reference and repository. It ran **after** settlement, without polling or supplied turn handles. It did not require the model to invoke a skill.
+
+| Exercise                      | Result             |  Input | Output |   Nano-AIU |
+| ----------------------------- | ------------------ | -----: | -----: | ---------: |
+| Switch to #3, then back to #3 | Two proposed turns | 52,201 |     69 | 57,418,500 |
+| Switch to #4                  | One proposed turn  | 26,046 |     63 | 30,212,000 |
+| Compare #3 and #4             | Unassigned         | 26,147 |     56 | 30,135,500 |
+
+The snapshot contained nine settled turns. Six were unassigned, including the comparison and the earlier, longer exercises. The three direct commands matched; this is not a general accuracy estimate. The command run from the isolated worktree with mise targeting the trusted checkout returned the same grouping. An intentionally mismatched repository failed. The driver invoked the helper, not Copilot. No GitHub write or durable binding occurred.
+
+Use `--session REF --suggest OWNER/REPO` only for a single local workspace directory whose GitHub origin matches. Only a whole user instruction with one target is eligible. Supported verbs include implement, fix, review, switch to, switch back to and work on. Extra prose, multiple references, foreign repositories, assistant text and implicit continuations do not match. Unknown or active turns do not enter settled totals. This deliberately trades coverage for fewer false assignments. Treat results as proposals, not trusted receipts; validate the target and scope before use. The original metadata-only output remains available without this flag.

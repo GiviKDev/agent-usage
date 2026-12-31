@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { connect } from 'node:net';
+import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
 type Obj = Record<string, unknown>;
@@ -48,6 +49,10 @@ export function pilots(input: unknown, selectedSession?: string) {
           uri,
           handle: handle(instance, session, uri),
           createdAt: time(s.createdAt),
+          directory:
+            Array.isArray(s.workingDirectories) && s.workingDirectories.length === 1
+              ? str(s.workingDirectories[0])
+              : undefined,
         });
       }
     }
@@ -66,9 +71,63 @@ export function resolveSession(input: unknown, ref: string) {
   return matches[0];
 }
 
+function repository(value: string) {
+  if (!/^[a-zA-Z0-9-]+\/[\w.-]+$/.test(value)) throw new Error('Invalid repository');
+  return value.toLowerCase();
+}
+
+export function checkedOrigin(expected: string, remote: string) {
+  const target = repository(expected);
+  const path = remote
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/, '');
+  if (path === remote.trim().toLowerCase() || (path !== target && path !== target + '.git'))
+    throw new Error('Origin mismatch');
+  return target;
+}
+
+function verifiedRepository(directory: string | undefined, expected: string) {
+  const url = new URL(str(directory));
+  if (url.protocol !== 'file:' || url.hostname || url.search || url.hash)
+    throw new Error('Expected a local checkout');
+  const cwd = fileURLToPath(url);
+  if (!/^[a-z]:\\/i.test(cwd)) throw new Error('Expected local drive');
+  const remote = execFileSync('git', ['config', '--local', '--get-all', 'remote.origin.url'], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    windowsHide: true,
+    timeout: 5000,
+  });
+  return checkedOrigin(expected, remote);
+}
+
+// Opt-in only. Match the entire instruction, never a mention inside prose,
+// quoted material, a tool result, or the assistant's response.
+function proposal(message: unknown, repo: string) {
+  if (!message || typeof message !== 'object') return null;
+  const { origin, text } = message as Obj;
+  if (
+    !origin ||
+    typeof origin !== 'object' ||
+    (origin as Obj).kind !== 'user' ||
+    typeof text !== 'string' ||
+    text.length > 180
+  )
+    return null;
+  const match =
+    /^(?:please +)?(?:implement|fix|review|switch(?: +back)? +to|work +on) +(?:(?:issue|pr|pull request) +)?(?:([a-z0-9-]+\/[\w.-]+))?#([1-9]\d{0,14})[.!]?$/i.exec(
+      text.trim(),
+    );
+  if (!match || (match[1] && match[1].toLowerCase() !== repo)) return null;
+  return repo + '#' + match[2];
+}
+
 // This is a projection, not a content-free transport. Never serialize the snapshot.
-export function projectUsage(snapshot: unknown, uri: string, scope = uri) {
+export function projectUsage(snapshot: unknown, uri: string, scope = uri, suggestRepo?: string) {
   const state = obj(snapshot);
+  const repo = suggestRepo === undefined ? undefined : repository(suggestRepo);
   if (state.resource !== uri) throw new Error('Wrong chat');
   const seen = new Set<string>();
   const turns = list(state.turns)
@@ -94,6 +153,7 @@ export function projectUsage(snapshot: unknown, uri: string, scope = uri) {
       }
       return {
         turn: handle(scope, id),
+        ...(repo ? { proposal: proposal(t.message, repo) } : {}),
         startedAt: time(t.startedAt),
         durationMs: count(t.duration),
         complete: t.state === 'complete',
@@ -134,6 +194,17 @@ export function previewIssue(
       throw new Error('Turn not settled or not found');
     return turn;
   });
+  return {
+    issue,
+    attribution: 'proposed',
+    historyMayBePartial: snapshot.historyMayBePartial,
+    ...subtotal(turns),
+  };
+}
+
+type ObservedTurn = ReturnType<typeof projectUsage>['turns'][number];
+
+function subtotal(turns: ObservedTurn[]) {
   function metric(key: 'input' | 'output' | 'cached' | 'durationMs' | 'nanoAiu') {
     let known: number | null = null,
       missing = 0;
@@ -149,16 +220,40 @@ export function previewIssue(
     return { known, missing };
   }
   return {
-    issue,
-    attribution: 'proposed',
     settledTurns: turns.length,
     cancelledTurns: turns.filter((turn) => turn.cancelled).length,
-    historyMayBePartial: snapshot.historyMayBePartial,
     inputTokens: metric('input'),
     outputTokens: metric('output'),
     cachedTokens: metric('cached'),
     summedTurnMs: metric('durationMs'),
     nanoAiu: metric('nanoAiu'),
+  };
+}
+
+export function suggestWork(snapshot: ReturnType<typeof projectUsage>) {
+  const groups = new Map<string, ObservedTurn[]>();
+  const unassigned: ObservedTurn[] = [];
+  let unsettled = 0;
+  for (const turn of snapshot.turns) {
+    if ((!turn.complete && !turn.cancelled) || turn.turn === snapshot.activeTurn) {
+      unsettled++;
+      continue;
+    }
+    if (!turn.proposal) {
+      unassigned.push(turn);
+      continue;
+    }
+    const group = groups.get(turn.proposal) ?? [];
+    group.push(turn);
+    groups.set(turn.proposal, group);
+  }
+  return {
+    attribution: 'proposed',
+    historyMayBePartial: snapshot.historyMayBePartial,
+    active: snapshot.active,
+    unsettled,
+    work: [...groups].map(([target, turns]) => ({ target, ...subtotal(turns) })),
+    unassigned: subtotal(unassigned),
   };
 }
 
@@ -175,7 +270,7 @@ function code(command: 'ps --json --all' | 'endpoints'): unknown {
   ) as unknown;
 }
 
-async function inspect(pilot: ReturnType<typeof pilots>[number]) {
+async function inspect(pilot: ReturnType<typeof pilots>[number], suggestRepo?: string) {
   const endpoints = list(obj(code('endpoints')).endpoints)
     .map(obj)
     .filter((e) => e.instanceId === pilot.instance && e.type === 'editor');
@@ -224,7 +319,12 @@ async function inspect(pilot: ReturnType<typeof pilots>[number]) {
             send(2, 'subscribe', { channel: pilot.uri });
           } else if (response.id === 2 && initialized) {
             resolve(
-              projectUsage(obj(obj(response.result).snapshot).state, pilot.uri, pilot.handle),
+              projectUsage(
+                obj(obj(response.result).snapshot).state,
+                pilot.uri,
+                pilot.handle,
+                suggestRepo,
+              ),
             );
           } else if (response.error) fail();
         } catch {
@@ -251,7 +351,9 @@ if (import.meta.main) {
     } else if (
       args[1] &&
       ((args[0] === '--session' &&
-        (args.length === 2 || (args[2] === '--preview' && args.length >= 5))) ||
+        (args.length === 2 ||
+          (args[2] === '--preview' && args.length >= 5) ||
+          (args[2] === '--suggest' && args.length === 4))) ||
         (args.length === 2 && args[0] === '--fictional-chat' && /^[a-f0-9]{24}$/.test(args[1])))
     ) {
       const inventory = code('ps --json --all');
@@ -261,16 +363,21 @@ if (import.meta.main) {
           : pilots(inventory).filter((p) => p.handle === args[1]);
       if (matches.length !== 1 || !matches[0]) throw new Error();
       const pilot = matches[0];
-      const snapshot = await inspect(pilot);
+      const snapshot = await inspect(
+        pilot,
+        args[2] === '--suggest' ? verifiedRepository(pilot.directory, str(args[3])) : undefined,
+      );
       const output =
-        args[2] === '--preview'
-          ? previewIssue(snapshot, str(args[3]), args.slice(4))
-          : { handle: pilot.handle, createdAt: pilot.createdAt, ...snapshot };
+        args[2] === '--suggest'
+          ? suggestWork(snapshot)
+          : args[2] === '--preview'
+            ? previewIssue(snapshot, str(args[3]), args.slice(4))
+            : { handle: pilot.handle, createdAt: pilot.createdAt, ...snapshot };
       console.log(JSON.stringify(output));
     } else throw new Error();
   } catch {
     console.error(
-      'AHP pilot unavailable. Use --session REF for one authorized Copilot chat or --list and --fictional-chat HANDLE for a disposable pilot.',
+      'AHP pilot unavailable. Check the authorized session, local GitHub origin and arguments: --session REF [--suggest OWNER/REPO | --preview ITEM TURN...], --list or --fictional-chat HANDLE.',
     );
     process.exitCode = 1;
   }

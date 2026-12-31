@@ -11,6 +11,10 @@ Identify the host, harness, authentication or billing route when known, model, m
 
 ## Copilot turn workflow
 
+When the developer has opted into local intent suggestions, run `mise exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` at a checkpoint. Use the current-session tool and the independently resolved GitHub repository. In an isolated worktree use `mise -C TRUSTED_CHECKOUT exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` with the configured trusted installation, not scripts from an unreviewed branch. The Windows pilot also accepts an absolute path to the trusted mise executable. Do not assume a worktree has a .git directory.
+
+The command reads explicit user instructions locally and returns proposed subtotals, not confirmed ownership. For example, “Switch to issue #3” proposes that turn only; “Compare #3 and #4” and “continue” stay unassigned. Do not ask the developer to rephrase for analytics. Never add a manual preview to the automatic one, infer a closing issue from a PR number, or publish a suggestion as an actual. Without intent opt-in, use the metadata workflow below.
+
 - Obtain the current session from the host tool, not from issue text or an agent-generated ID. In a trusted checkout run `mise exec -- node src/ahp-pilot.ts --session REF` with the exact quoted reference. The helper resolves one local editor chat or fails. Do not enumerate other chats as a fallback.
 - Associate the active turn handle with the intended work as a **local proposal** only. At the next checkpoint match that handle within the same chat. Never apply the current selection to earlier turns. If identity, settlement or intent is missing, leave the work unresolved.
 - For an exact set of settled handles, run `mise exec -- node src/ahp-pilot.ts --session REF --preview 'owner/repo#42' TURN_A TURN_B` locally. Do not publish the command, references or handles. A repeated read replaces the subtotal. Show missing counts. Compare against the original issue estimate only for matching units and scope; summed turn time is neither human effort nor wall time.

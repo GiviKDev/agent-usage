@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pilots, projectUsage, resolveSession, previewIssue } from '../src/ahp-pilot.ts';
+import {
+  pilots,
+  projectUsage,
+  resolveSession,
+  previewIssue,
+  checkedOrigin,
+  suggestWork,
+} from '../src/ahp-pilot.ts';
 
 const uri = 'ahp-chat:/CANARY';
 const timestamp = '2026-01-01T00:00:00.000Z';
@@ -170,4 +177,64 @@ await test('unmetered cancellation stays unknown and unsettled states remain ine
   assert.deepEqual(subtotal.inputTokens, { known: null, missing: 1 });
   for (const row of [pending, unexpected])
     assert.throws(() => previewIssue(receipt, 'demo/repo#42', [row.turn]));
+});
+
+await test('opt-in suggestions use only direct user targets and never carry selection forward', () => {
+  const messages = [
+    'Implement #42',
+    'Review PR #87',
+    'Compare #42 and #87',
+    'Switch back to issue Demo/App#42',
+    'Continue',
+    'Fix other/repo#42',
+    'Work on #87',
+    'Fix #42\nCANARY',
+    'Fix #42',
+    'Implement #42',
+  ];
+  const data = {
+    ...snapshot,
+    turns: messages.map((text, i) => ({
+      ...turn,
+      id: 'turn' + i,
+      state: i === 3 ? 'cancelled' : i === 9 ? 'running' : 'complete',
+      message: { text, origin: { kind: i === 8 ? 'assistant' : 'user' } },
+    })),
+  };
+  const plain = projectUsage(data, uri);
+  assert.ok(plain.turns.every((row) => !('proposal' in row)));
+  const result = suggestWork(projectUsage(data, uri, 'scope', 'Demo/App'));
+  assert.deepEqual(
+    result.work.map((w) => [w.target, w.settledTurns, w.cancelledTurns, w.inputTokens.known]),
+    [
+      ['demo/app#42', 2, 1, 30],
+      ['demo/app#87', 2, 0, 30],
+    ],
+  );
+  assert.equal(result.unassigned.settledTurns, 5);
+  assert.equal(result.unsettled, 1);
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /CANARY|other|startedAt|lastRequest|Compare|Continue/,
+  );
+  assert.deepEqual(suggestWork(projectUsage(data, uri, 'new-host', 'demo/app')), result);
+});
+
+await test('reject wrong, ambiguous or credential-bearing origins before suggesting shorthand targets', () => {
+  for (const remote of [
+    'https://github.com/Demo/App.git',
+    'git@github.com:demo/app',
+    'ssh://git@github.com/demo/app.git',
+  ]) {
+    assert.equal(checkedOrigin('Demo/App', remote), 'demo/app');
+  }
+  for (const remote of [
+    'demo/app',
+    'https://github.com/demo/other',
+    'https://github.com.example/demo/app',
+    'https://CANARY@github.com/demo/app',
+    'https://github.com/demo/app\nhttps://github.com/demo/app',
+  ]) {
+    assert.throws(() => checkedOrigin('demo/app', remote), /Origin mismatch/);
+  }
 });

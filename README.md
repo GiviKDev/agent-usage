@@ -12,6 +12,10 @@ Use the [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md) in a co
 
 For a synthetic single-issue report, run `mise run delivery -- 'demo/board#42' examples/usage.json examples/links.json` after setup. One mapped turn has two distinct requests: 2,000 input and 400 output tokens combined. The [evidence contract](.agents/skills/github-delivery/references/usage.md) explains why these are not credits or billed cost.
 
+### Optional local attribution
+
+In a trusted configured checkout on Windows, `mise exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` proposes totals for direct work instructions in one Copilot chat. Use only after opting into local inspection of user instructions. Unlike the default metadata view this reads initiating message text in memory. It sends nothing to GitHub. See [evidence and limits](docs/desktop-pilot.md).
+
 ## Engineering handoff
 
 Start with the [architecture decisions and prototype review](docs/architecture.md)
