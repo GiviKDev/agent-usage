@@ -35,3 +35,7 @@ Preview the destination, visibility, diff, links and evidence. Keep ownership on
 - PR: change, validation, issue link, reviewed usage scope and freshness. Separate implementation from review. Never publish request rows or private identifiers.
 - Reuse approved operations within their scope. Do not publish externally without approval. Re-read state and branch head before writes. Update a known summary in place rather than appending totals; on uncertain writes reconcile remote IDs before retrying. Report actual URLs and remaining drafts.
 - For owner field planning use `mise run github-preview` with fictional data or `-- PATH` for an approved normalized snapshot. This is not live discovery. Never change owner-wide schema as part of delivery.
+
+## Comment pilot
+
+For GitHub.com issue estimates and reconciliation follow the [summary procedure](../../../docs/issue-summary.md). Search for comparable completed issues before estimating; pass matching references to `mise run summary -- history`. Report counts and uncertainty, not invented history. Preview the baseline before implementation. At delivery use only an independently reviewed complete selection for that issue. Keep missing usage unknown, link the issue from the PR, and never publish without approval.

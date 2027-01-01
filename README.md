@@ -83,3 +83,7 @@ Keep real exports outside the repository. The sample files are fictional. No raw
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
+
+## GitHub comment pilot
+
+The [issue summary workflow](docs/issue-summary.md) previews a baseline, compares reviewed Copilot usage against it and reads comparable completed issues for historical estimates. Unlike the offline report it uses authenticated GitHub reads. Publication requires a separate explicit action.
