@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent usage issue summary v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "issue", "estimate", "actual"],
+  "properties": {
+    "version": { "const": 1 },
+    "issue": { "type": "string", "pattern": "^[a-zA-Z0-9-]+/[\\w.-]+#[1-9]\\d*$" },
+    "estimate": { "$ref": "#/$defs/metrics" },
+    "actual": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/metrics" },
+            {
+              "properties": { "developerMinutes": { "type": "null" } },
+              "not": {
+                "properties": {
+                  "inputTokens": { "type": "null" },
+                  "outputTokens": { "type": "null" },
+                  "cachedTokens": { "type": "null" },
+                  "summedTurnMs": { "type": "null" },
+                  "nanoAiu": { "type": "null" }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "developerMinutes",
+        "inputTokens",
+        "outputTokens",
+        "cachedTokens",
+        "summedTurnMs",
+        "nanoAiu"
+      ],
+      "properties": {
+        "inputTokens": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+        "outputTokens": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+        "cachedTokens": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+        "summedTurnMs": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+        "nanoAiu": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+        "developerMinutes": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

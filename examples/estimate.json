@@ -1,0 +1,8 @@
+{
+  "developerMinutes": 15,
+  "inputTokens": 1000,
+  "outputTokens": 250,
+  "cachedTokens": null,
+  "summedTurnMs": 120000,
+  "nanoAiu": null
+}

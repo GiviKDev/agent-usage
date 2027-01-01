@@ -4,13 +4,19 @@ Answer one question. How much **observed AI usage** went into a GitHub issue or 
 
 The default report reads two local files, calls no APIs and installs no hooks. It cannot determine invoice cost or publish results. See the [design and pilot](docs/design.md).
 
-A separate [opt-in AHP experiment](docs/desktop-pilot.md) measured real Copilot turn usage in the VS Code Agents window without an extension. Use only with disposable fictional chats: the host sends conversation content in memory even though the helper outputs metadata only.
+The [local AHP helper](docs/desktop-pilot.md) reads settled Copilot turns in the VS Code Agents window without an extension. After opt-in, the CLI processes one selected chat in memory. It does not save messages or send them to a backend. An issue preview is a proposal, not a GitHub write.
 
 ## Start with the delivery skill
 
 Use the [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md) in a compatible agent. Try "Implement #42", "Review PR #87" or "Switch to #57". It plans issue and PR changes, keeps estimates separate from actuals and previews summaries. It does not automatically observe a chat or publish usage.
 
 For a synthetic single-issue report, run `mise run delivery -- 'demo/board#42' examples/usage.json examples/links.json` after setup. One mapped turn has two distinct requests: 2,000 input and 400 output tokens combined. The [evidence contract](.agents/skills/github-delivery/references/usage.md) explains why these are not credits or billed cost.
+
+### Optional local attribution
+
+In a trusted configured checkout on Windows, `mise exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` proposes totals for direct work instructions in one Copilot chat. Use only after opting into local inspection of user instructions. Unlike the default metadata view this reads initiating message text in memory. It sends nothing to GitHub. See [evidence and limits](docs/desktop-pilot.md).
+
+For natural-language follow-ups, the separate opt-in [assistant handoff](.agents/skills/github-delivery/references/usage.md#assistant-handoff) uses a final line in the local reply. Run `mise exec -- node src/ahp-pilot.ts --session REF --skill-review OWNER/REPO` to review proposed, conflicting and unassigned usage. This mode does not write to GitHub. Do not sum it with the direct-command view.
 
 ## Engineering handoff
 
@@ -77,3 +83,7 @@ Keep real exports outside the repository. The sample files are fictional. No raw
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
+
+## GitHub comment pilot
+
+The [issue summary workflow](docs/issue-summary.md) previews a baseline, compares reviewed Copilot usage against it and reads comparable completed issues for historical estimates. Unlike the offline report it uses authenticated GitHub reads. Publication requires a separate explicit action.

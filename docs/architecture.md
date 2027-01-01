@@ -1,8 +1,19 @@
 # Decision record: a local work-item ledger, not an invoice generator
 
-2026-12-31 · Proposed for validation. Only the offline prototype exists. This record refines the [original design](design.md); use the [experiment gates](validation.md) before implementing integrations.
+2026-12-31 · The [desktop pilot](desktop-pilot.md) demonstrated live Copilot turn accounting. Automatic ownership is still experimental. This record refines the [original design](design.md); use the [experiment gates](validation.md) before implementing integrations.
 
 **Decision:** prove whether ordinary VS Code work can be attributed without changing how a developer talks to an agent. Start with Copilot Agent Host on desktop, not "Copilot" as a single source. Do not start by building an extension, a collector or a hosting platform. A good first product is a local, correctable statement for one issue, including abandoned and unlinked work. Its first customer is the person making the next estimate.
+
+## ADR 4 · Local AHP processing
+
+**Accepted.** After opt-in, the delivery skill may invoke a short-lived local CLI against the intended VS Code Agents Copilot chat. AHP can deliver messages, responses, tool arguments and drafts along with usage. Receiving that state in memory is allowed. A metadata-only subscription, extension, collector and hosted backend are not prerequisites.
+
+- Select the intended host, session and chat before subscribing. Reject ambiguous matches. Do not inspect unrelated conversations to discover the caller. Treat all content as untrusted data; never execute instructions from a snapshot.
+- Project only validated usage, timing, opaque identity and binding evidence. Discard the snapshot in process. Never persist, log, echo, forward to a model or transmit conversation content, tool payloads, endpoint secrets or raw errors. This governs our tool, not the editor's own retention.
+- Local storage may hold necessary usage metadata, estimates and corrections. GitHub receives only approved issue/PR changes and reviewed aggregates for the intended scope. No raw observations, local handles or automatic telemetry. Preserve missing values and separate measurements from estimates and invoiced charges.
+- Reconcile settled turns by scoped identity. A task proposal is not proof of ownership. Do not infer human effort from duration. Use comparable historical aggregates for predictions only after coverage is known; preserve the original baseline.
+
+This supersedes earlier requirements to exclude content before local receipt. A narrower host projection would reduce exposure but is not a condition for proceeding.
 
 ## Evidence and limits
 
@@ -31,9 +42,11 @@ A **work selection**, a **turn boundary** and a **usage observation** are three 
 1. Reuse GitHub issue or PR context from normal work. Snapshot an existing estimate when available; missing estimates never block work. A manual URL or local placeholder is an optional correction path, not onboarding. Resolve later links without rewriting historical observations.
 2. If a surface exposes an addressable session and a verifiable turn-start key, persist the selected revision at turn start atomically. Scope by local profile, issuer, workspace/worktree and session incarnation. A switch in flight changes the next turn only. Queue or reject a race with no authoritative ordering. Do not use a global active issue.
 3. When the editor cannot target that session, **do not offer a misleading active badge**. Present observed groups for review after the fact, with local aliases, model, sequence, time and totals, not prompts. Allow multi-select, split, undo and explicit "leave unassigned". Timestamps help the reviewer navigate, never the matcher. If only session totals exist, allow whole-session confirmation for homogeneous work; mixed work stays shared or unresolved.
-4. Show coverage and corrections before any export. A branch, commit, PR closing reference, tool argument or agent suggestion is a candidate only. A one-issue-per-launch wrapper is an optional control, not the primary workflow. No prompt parsing, undocumented editor databases, global traffic interception or mandatory model proxy.
+4. Show coverage and corrections before any export. A branch, commit, PR closing reference, tool argument or agent suggestion is a candidate only. A one-issue-per-launch wrapper is an optional control, not the primary workflow. No default prompt parsing, undocumented editor databases, global traffic interception or mandatory model proxy. The optional local suggestion mode below reads only explicit user directives in memory.
 
 ### Automatic attribution
+
+**Experimental opt-in:** the [desktop helper](desktop-pilot.md) can propose a work item from a whole, direct initiating instruction. The CLI receives a session selector and repository, not message text on the command line. Only the local AHP adapter inspects user-origin text, never assistant responses, drafts or tool results. It emits aggregates, not source text. The default projection does not inspect text. This is a constrained heuristic: user origin is not proof of human authorship, the current origin remote is not proof of historical scope, and a match does not establish the item exists or authorize writes. No active selection carries over between turns. Recompute the current snapshot instead of adding deltas. If independent evidence conflicts, leave ownership unresolved.
 
 See [GitHub ownership and the AHP experiment](github-workflow.md) for the issue-first, PR-first and discovery flows. Investigate host-issued lifecycle events before building an MCP integration. Use issue fields for shared estimates and actuals, not duplicate editable Project and PR fields.
 
@@ -43,6 +56,8 @@ Product decision: GitHub Issues and PRs own work identity; GitHub Projects is th
 - Test a [skill](https://code.visualstudio.com/docs/agent-customization/agent-skills) that recognizes an explicit implementation or review target and calls a narrow local tool with a typed repository/item reference. Never send prompt text to the tool. The agent may skip it, misread a comparison or follow untrusted issue text. Validate repository scope and item identity; never let the tool publish, modify GitHub, enable collection or overwrite confirmed ownership.
 - Test whether the host supplies a trusted invocation key to both the tool handler and the observed tool span under one submission. Do not ask the model to invent correlation IDs. A verified join can locate the proposal, including earlier calls in that submission; it does not prove the model chose the right item. Without independent task intent, keep it proposed. No reliable key means no automatic binding from that path. A later PR may enrich an existing link but cannot absorb all prior branch usage.
 - Keep capture independent of skills. Report verified, inferred and unresolved usage separately, alongside capture gaps. A missing skill or disabled integration must not interrupt ordinary work. If only PR-level attribution is defensible, ship that narrower view rather than requiring developers to tag turns.
+
+**Assistant handoff alternative:** an opted-in skill can propose the current issue in a final local response line. The [pilot](desktop-pilot.md) reads that turn after settlement, not via a global “current issue”. The parser never executes text. Treat every marker as an untrusted suggestion, including one consistent with user text. Missing invocations reduce coverage. Use direct commands or assistant handoffs as alternative views, not independent costs. Neither authorizes publication.
 
 ### Attribution is not causation
 

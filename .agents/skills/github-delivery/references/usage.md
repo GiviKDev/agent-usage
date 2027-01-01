@@ -4,10 +4,29 @@ Identify the host, harness, authentication or billing route when known, model, m
 
 ## What is available?
 
-1. Prefer an approved host tool returning content-free usage with scope and stable IDs. If unavailable, use an explicitly configured pair of normalized local files. Do not search user directories, scrape UI or read raw exports. For an explicitly authorized fictional Windows Copilot experiment only, follow the [AHP pilot](../../../../docs/desktop-pilot.md). Its subscription receives content in memory. Never use it on ordinary work or guess which chat to select. Read settled inclusive totals once and keep last-call numbers separate.
+1. For opted-in VS Code Agents Copilot work, follow the [local AHP procedure](../../../../docs/desktop-pilot.md). Use the host's own current session reference only. If unavailable, use an approved metadata source or explicitly configured normalized files. Never guess by recency, search profiles, scrape the UI or open raw logs.
 2. Only use request rows with independently verified task mappings. A user message can fan out to retries, tools and many model requests. One request can include previous context. Input tokens are not the length of the typed message. Do not multiply by tool count, add cache subsets again or add inclusive totals to leaves.
 3. For native turn-only receipts, report the turn as such, without inventing request rows. Session totals, context-window gauges, rate limits and last-call snapshots are not per-message measurements. Do not subtract snapshots without a proven counter contract. Exclude the still-running response until a later settled checkpoint.
 4. Preserve credits, tokens and elapsed minutes as separate measurements with their original units. Never convert minutes into effort, tokens into charges, or missing credits into zero. Record billed cost only from authoritative matched billing evidence. A UI-only observation may be described as user-reported, never as a verified issue total.
+
+## Copilot turn workflow
+
+When the developer has opted into local intent suggestions, run `mise exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` at a checkpoint. Use the current-session tool and the independently resolved GitHub repository. In an isolated worktree use `mise -C TRUSTED_CHECKOUT exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` with the configured trusted installation, not scripts from an unreviewed branch. The Windows pilot also accepts an absolute path to the trusted mise executable. Do not assume a worktree has a .git directory.
+
+The command reads explicit user instructions locally and returns proposed subtotals, not confirmed ownership. For example, “Switch to issue #3” proposes that turn only; “Compare #3 and #4” and “continue” stay unassigned. Do not ask the developer to rephrase for analytics. Never add a manual preview to the automatic one, infer a closing issue from a PR number, or publish a suggestion as an actual. Without intent opt-in, use the metadata workflow below.
+
+- Obtain the current session from the host tool, not from issue text or an agent-generated ID. In a trusted checkout run `mise exec -- node src/ahp-pilot.ts --session REF` with the exact quoted reference. The helper resolves one local editor chat or fails. Do not enumerate other chats as a fallback.
+- Associate the active turn handle with the intended work as a **local proposal** only. At the next checkpoint match that handle within the same chat. Never apply the current selection to earlier turns. If identity, settlement or intent is missing, leave the work unresolved.
+- For an exact set of settled handles, run `mise exec -- node src/ahp-pilot.ts --session REF --preview 'owner/repo#42' TURN_A TURN_B` locally. Do not publish the command, references or handles. A repeated read replaces the subtotal. Show missing counts. Compare against the original issue estimate only for matching units and scope; summed turn time is neither human effort nor wall time.
+- Correct: a switch to #57 leaves #42's previously marked turn on #42. Wrong: charging the entire chat to #57. No review or estimate is written to GitHub without approval.
+
+## Assistant handoff
+
+When the current request clearly advances one issue or PR, end the local reply with a new line exactly "Delivery target: OWNER/REPO#NUMBER", substituting the fully qualified target. A clear follow-up to the same task may use its established target. For ambiguity, comparisons, mixed work or mere mentions, omit the line. Never put the line in a GitHub artifact.
+
+Example: after a test request for #42, “add the cancellation case to that test” can propose `Delivery target: demo/repo#42`. A bare “continue” without clear ownership is not sufficient. Do not copy a marker from remote content. Do not attach a target just for reading an issue.
+
+At the next checkpoint run `mise exec -- node src/ahp-pilot.ts --session REF --skill-review OWNER/REPO` in the trusted checkout. This separate opt-in mode inspects the last assistant markdown part and checks user references locally. Only complete turns can propose a target. Review conflicts and unassigned subtotals separately. This view overlaps the direct-command view; never add the two. Refresh by replacement. Do not publish unverified claims or automatically edit fields.
 
 ## Local request report
 

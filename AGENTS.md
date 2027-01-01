@@ -22,6 +22,10 @@ Read [README](README.md) and [the original design](docs/design.md) before changi
 
 For issue implementation, PR review, new work, switches and usage summaries, use the [GitHub delivery skill](.agents/skills/github-delivery/SKILL.md). A verified mapping may support a report; the skill's own proposal cannot verify itself. Continue delivery when metering is unavailable. No extension required.
 
+## Local AHP boundary
+
+Follow [ADR 4](docs/architecture.md#adr-4--local-ahp-processing). After opt-in, the local CLI may process an identified chat snapshot in memory. Do not wait for a metadata-only API. Never log, store, echo or forward raw content, credentials or provider errors. Only usage metadata and attribution evidence may enter the local ledger; only approved aggregates may accompany GitHub updates. Test output and error paths with fictional canaries.
+
 ## Current boundary
 
 GitHub is the primary work and reporting surface. After opt-in, normal work must require no analytics commands, timers, per-turn confirmations or cleanup. Skills can propose intent; require independent evidence for attribution. See [automatic attribution](docs/architecture.md#automatic-attribution).
@@ -30,11 +34,11 @@ The offline report accepts normalized calls and explicit turn mappings. The JSON
 
 ## Next development task
 
-Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. The [desktop pilot](docs/desktop-pilot.md) verified folderless Copilot turn usage, not automatic ownership. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
+Read [decisions](docs/architecture.md) and [the P0 expected ledger](docs/validation.md) first. The [desktop pilot](docs/desktop-pilot.md) verified folderless and repository-backed Copilot turn usage, not automatic ownership. Verify selection-to-turn and turn-to-usage joins independently. The leaf-only rule applies to model tokens; provider units can have a different authoritative grain (see [Copilot evidence](docs/copilot-evidence.md)).
 
-The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. Next prove a safe metadata path and independent task binding without requiring an extension UI. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
+The [AHP snapshot experiment](tests/accounting.test.ts) is synthetic. The local --suggest and --skill-review modes are separate opt-in views of the same usage and propose only; never publish its results as verified actuals. Next verify agent-initiated invocation from a fresh worktree and stable replay of independent task bindings. A short turn can finish before polling sees it. Keep the [GitHub delivery planner](docs/github-api.md) offline until a live integration is authorized. Indicate ambiguous and missing associations separately. Never use timing alone to select an issue.
 
-For a live pilot, follow docs/design.md in an isolated personal profile with the developer's consent. Never enable telemetry automatically. Record versions, coverage and limitations without retaining prompt content. A Codex session cannot by itself validate the Copilot adapter.
+For a live OTel pilot, follow docs/design.md in an isolated personal profile with the developer's consent. Never enable telemetry automatically. Record versions, coverage and limitations without retaining prompt content. A Codex session cannot by itself validate the Copilot adapter.
 
 ## Review criteria
 

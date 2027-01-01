@@ -2,7 +2,7 @@
 
 Superseded in part by the [live desktop pilot](desktop-pilot.md): supported CLI discovery and direct AHP subscription worked for a disposable Copilot chat. The following is the initial source review. Pinned upstream revisions below are not a claim about any installed editor. No sessions opened, hooks installed or telemetry enabled.
 
-**Decision: no-go for a default passive desktop AHP observer on current evidence.** AHP has useful accounting data, but two requirements remain unmet: a supported way for a third-party extension to observe an existing local desktop chat, and a projection that excludes content before delivery. Never use a content-bearing subscription by default. Restrict the explicit pilot to fictional chats. Keep the synthetic accounting experiment independent of transport. Evaluate [opt-in Copilot telemetry](copilot-evidence.md) separately; it does not solve task intent either.
+**Updated decision:** use the local CLI and AHP after opt-in. [ADR 4](architecture.md#adr-4--local-ahp-processing) permits transient receipt, not retention or disclosure. The extension question below is separate from CLI access.
 
 ## What the sources establish
 
@@ -16,7 +16,7 @@ Superseded in part by the [live desktop pilot](desktop-pilot.md): supported CLI 
 
 Feed only fictional, allowlisted metadata into a reducer: chat A turn 1 reports 40 then 100 inclusive input (70 direct including compaction, 30 child, last call 15). Replay completion twice and reconnect with the same snapshot. Chat B turn 1 in the same session adds 20. Expect 120, not 15 + 20 or 150. With 500 and 200 turn nano-AIU and 760 session nano-AIU, keep 60 unresolved at session scope. Omit the second usage and expect 100 known plus one incomplete turn. Repeat with identical metadata and swapped intended issues, no MCP calls and no proven binding: neither run can claim issue ownership.
 
-Reopen the default AHP path only when a supported client API or host-side allowlist can deliver this projection without message content. On an explicitly consented fictional pilot verify identity stability, cancellation, multiple chats, partial history and duplicate delivery against independent labels. Record only aggregate results and exact client versions.
+The CLI path is open. On an explicitly consented fictional pilot verify identity stability, cancellation, multiple chats, partial history and duplicate delivery against independent labels. Record only aggregate results and exact client versions.
 
 ## Installed-build check and intent control
 
