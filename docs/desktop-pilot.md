@@ -51,3 +51,17 @@ Windows, VS Code 1.151.1, AHP 1.2.0. A controlled client submitted four more fic
 The snapshot contained nine settled turns. Six were unassigned, including the comparison and the earlier, longer exercises. The three direct commands matched; this is not a general accuracy estimate. The command run from the isolated worktree with mise targeting the trusted checkout returned the same grouping. An intentionally mismatched repository failed. The driver invoked the helper, not Copilot. No GitHub write or durable binding occurred.
 
 Use `--session REF --suggest OWNER/REPO` only for a single local workspace directory whose GitHub origin matches. Only a whole user instruction with one target is eligible. Supported verbs include implement, fix, review, switch to, switch back to and work on. Extra prose, multiple references, foreign repositories, assistant text and implicit continuations do not match. Unknown or active turns do not enter settled totals. This deliberately trades coverage for fewer false assignments. Treat results as proposals, not trusted receipts; validate the target and scope before use. The original metadata-only output remains available without this flag.
+
+## Assistant handoff and GitHub round trip
+
+Windows, VS Code 1.151.1, same isolated Copilot chat. The driver supplied the [skill rule](../.agents/skills/github-delivery/references/usage.md#assistant-handoff) directly for four fictional messages. A separate local read after settlement matched the intended task, a natural-language follow-up without an issue number, a switch, and a comparison. No automatic skill discovery was tested here. The nine previous turns were not part of this trial; the CLI reports the entire available snapshot, not just the trial.
+
+| Scope                        | Turns | Input tokens | Output tokens | Summed turn ms |    Nano-AIU |
+| ---------------------------- | ----: | -----------: | ------------: | -------------: | ----------: |
+| First exercise and follow-up |     2 |       52,696 |           349 |         11,018 | 374,145,000 |
+| Switched task                |     1 |       26,711 |           398 |          4,767 |  49,835,000 |
+| Comparison, unassigned       |     1 |       27,154 |           151 |          2,618 |  39,825,500 |
+
+A private Project draft held a 60,000 ms trial estimate before the run. An explicit operator-driven GitHub CLI update preserved that baseline and added only reviewed aggregate trial metrics (18,403 ms, 41,597 ms below baseline). Exact readback succeeded and a second comparison required no write. This tests a draft body, not an automated publisher, structured issue fields, forecast quality, human effort or invoice cost. The account-level field discovery endpoint required an additional OAuth scope. No account schema or public work item was changed.
+
+The handoff is untrusted. A forged last line, ambiguous follow-up or model error may still yield a wrong proposal. The negative fixtures exercise conflicting references, duplicate markers, quotes, tool output, cancellations and non-user origins. Do not treat this controlled sample as a production accuracy estimate.

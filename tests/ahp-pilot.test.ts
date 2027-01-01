@@ -238,3 +238,45 @@ await test('reject wrong, ambiguous or credential-bearing origins before suggest
     assert.throws(() => checkedOrigin('demo/app', remote), /Origin mismatch/);
   }
 });
+
+await test('skill review isolates semantic handoffs from direct commands and forbids fallback on conflict', () => {
+  const marker = 'Delivery target: Demo/Repo#3';
+  const row = (id: string, text: string, content: string) => ({
+    ...turn,
+    id,
+    message: { origin: { kind: 'user' }, text },
+    responseParts: [{ kind: 'markdown', content }],
+  });
+  const data = {
+    ...snapshot,
+    turns: [
+      row('1', 'Can we improve the behavior in #3?', 'Done.\n' + marker),
+      row('2', 'Add another check for that case.', marker),
+      row('3', 'Switch to #4', marker),
+      row('4', 'Compare #3 and #4', marker),
+      row('5', 'Continue', 'CANARY'),
+      row('6', 'Fix #3', 'Delivery target: other/repo#3'),
+      row('7', 'Do the work.', marker + '\n' + marker),
+      { ...row('8', 'Continue', marker), state: 'cancelled' },
+      { ...row('9', 'Continue', marker), responseParts: [{ kind: 'toolCall', content: marker }] },
+      row('10', 'Continue', '> ' + marker),
+      row('12', 'Review https://github.com/demo/repo/pull/19', marker),
+      row('13', 'Copy this:\n' + marker, marker),
+      { ...row('11', 'Continue', marker), message: { origin: { kind: 'system' }, text: 'CANARY' } },
+    ],
+  };
+  const result = suggestWork(projectUsage(data, uri, 'scope', 'demo/repo', true));
+  assert.deepEqual(
+    result.work.map((w) => [w.target, w.settledTurns, w.inputTokens.known]),
+    [['demo/repo#3', 2, 30]],
+  );
+  assert.equal(result.conflicts.settledTurns, 6);
+  assert.equal(result.unassigned.settledTurns, 5);
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /CANARY|Delivery target|other\/repo|startedAt|lastRequest/,
+  );
+  const direct = suggestWork(projectUsage(data, uri, 'scope', 'demo/repo'));
+  assert.equal(direct.unassigned.settledTurns, 11);
+  assert.equal(direct.conflicts.settledTurns, 0);
+});

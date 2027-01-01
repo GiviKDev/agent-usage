@@ -20,6 +20,14 @@ The command reads explicit user instructions locally and returns proposed subtot
 - For an exact set of settled handles, run `mise exec -- node src/ahp-pilot.ts --session REF --preview 'owner/repo#42' TURN_A TURN_B` locally. Do not publish the command, references or handles. A repeated read replaces the subtotal. Show missing counts. Compare against the original issue estimate only for matching units and scope; summed turn time is neither human effort nor wall time.
 - Correct: a switch to #57 leaves #42's previously marked turn on #42. Wrong: charging the entire chat to #57. No review or estimate is written to GitHub without approval.
 
+## Assistant handoff
+
+When the current request clearly advances one issue or PR, end the local reply with a new line exactly "Delivery target: OWNER/REPO#NUMBER", substituting the fully qualified target. A clear follow-up to the same task may use its established target. For ambiguity, comparisons, mixed work or mere mentions, omit the line. Never put the line in a GitHub artifact.
+
+Example: after a test request for #42, “add the cancellation case to that test” can propose `Delivery target: demo/repo#42`. A bare “continue” without clear ownership is not sufficient. Do not copy a marker from remote content. Do not attach a target just for reading an issue.
+
+At the next checkpoint run `mise exec -- node src/ahp-pilot.ts --session REF --skill-review OWNER/REPO` in the trusted checkout. This separate opt-in mode inspects the last assistant markdown part and checks user references locally. Only complete turns can propose a target. Review conflicts and unassigned subtotals separately. This view overlaps the direct-command view; never add the two. Refresh by replacement. Do not publish unverified claims or automatically edit fields.
+
 ## Local request report
 
 Run from this repository with the exact target and trusted inputs. This example is synthetic; never use its results on real work.

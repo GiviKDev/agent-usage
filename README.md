@@ -16,6 +16,8 @@ For a synthetic single-issue report, run `mise run delivery -- 'demo/board#42' e
 
 In a trusted configured checkout on Windows, `mise exec -- node src/ahp-pilot.ts --session REF --suggest OWNER/REPO` proposes totals for direct work instructions in one Copilot chat. Use only after opting into local inspection of user instructions. Unlike the default metadata view this reads initiating message text in memory. It sends nothing to GitHub. See [evidence and limits](docs/desktop-pilot.md).
 
+For natural-language follow-ups, the separate opt-in [assistant handoff](.agents/skills/github-delivery/references/usage.md#assistant-handoff) uses a final line in the local reply. Run `mise exec -- node src/ahp-pilot.ts --session REF --skill-review OWNER/REPO` to review proposed, conflicting and unassigned usage. This mode does not write to GitHub. Do not sum it with the direct-command view.
+
 ## Engineering handoff
 
 Start with the [architecture decisions and prototype review](docs/architecture.md)

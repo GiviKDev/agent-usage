@@ -124,8 +124,52 @@ function proposal(message: unknown, repo: string) {
   return repo + '#' + match[2];
 }
 
+// A final-line handoff is a claim from the assistant, not authorization.
+// Never trust quoted text, previous turns, tool payloads or unfinished replies.
+function skillTarget(t: Obj, repo: string) {
+  if (t.state !== 'complete' || !Array.isArray(t.responseParts)) return null;
+  const message = t.message as Obj | undefined;
+  if ((message?.origin as Obj | undefined)?.kind !== 'user' || typeof message?.text !== 'string')
+    return null;
+  const parts: unknown[] = t.responseParts;
+  const last = parts.at(-1) as Obj | undefined;
+  if (last?.kind !== 'markdown' || typeof last.content !== 'string') return null;
+  const lines = last.content.trimEnd().split(/\r?\n/);
+  const match = /^Delivery target: ([a-z0-9-]+\/[\w.-]+)#[1-9]\d{0,14}$/i.exec(lines.at(-1) ?? '');
+  if (!match) return null;
+  const target = match[0].slice('Delivery target: '.length).toLowerCase();
+  if (match[1]?.toLowerCase() !== repo) return 'conflict';
+  const markers = parts.reduce<number>((n, part) => {
+    const row = part as Obj | undefined;
+    return (
+      n +
+      (row?.kind === 'markdown' && typeof row.content === 'string'
+        ? (row.content.match(/^Delivery target:/gim)?.length ?? 0)
+        : 0)
+    );
+  }, 0);
+  if (markers !== 1 || lines.some((line) => /^\s*(?:```|~~~)/.test(line))) return 'conflict';
+  // A reference can veto a claim, never establish ownership by itself.
+  if (/^\s*Delivery target:/im.test(message.text)) return 'conflict';
+  for (const ref of message.text.matchAll(/(?:([a-z0-9-]{1,39}\/[\w.-]{1,100}))?#(\d+)/gi)) {
+    if ((ref[1]?.toLowerCase() ?? repo) + '#' + ref[2] !== target) return 'conflict';
+  }
+  for (const ref of message.text.matchAll(
+    /https?:\/\/github\.com\/([\w-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)/gi,
+  )) {
+    if (ref[1]?.toLowerCase() + '#' + ref[2] !== target) return 'conflict';
+  }
+  return target;
+}
+
 // This is a projection, not a content-free transport. Never serialize the snapshot.
-export function projectUsage(snapshot: unknown, uri: string, scope = uri, suggestRepo?: string) {
+export function projectUsage(
+  snapshot: unknown,
+  uri: string,
+  scope = uri,
+  suggestRepo?: string,
+  skillReview = false,
+) {
   const state = obj(snapshot);
   const repo = suggestRepo === undefined ? undefined : repository(suggestRepo);
   if (state.resource !== uri) throw new Error('Wrong chat');
@@ -153,7 +197,9 @@ export function projectUsage(snapshot: unknown, uri: string, scope = uri, sugges
       }
       return {
         turn: handle(scope, id),
-        ...(repo ? { proposal: proposal(t.message, repo) } : {}),
+        ...(repo
+          ? { proposal: skillReview ? skillTarget(t, repo) : proposal(t.message, repo) }
+          : {}),
         startedAt: time(t.startedAt),
         durationMs: count(t.duration),
         complete: t.state === 'complete',
@@ -233,10 +279,15 @@ function subtotal(turns: ObservedTurn[]) {
 export function suggestWork(snapshot: ReturnType<typeof projectUsage>) {
   const groups = new Map<string, ObservedTurn[]>();
   const unassigned: ObservedTurn[] = [];
+  const conflicts: ObservedTurn[] = [];
   let unsettled = 0;
   for (const turn of snapshot.turns) {
     if ((!turn.complete && !turn.cancelled) || turn.turn === snapshot.activeTurn) {
       unsettled++;
+      continue;
+    }
+    if (turn.proposal === 'conflict') {
+      conflicts.push(turn);
       continue;
     }
     if (!turn.proposal) {
@@ -254,6 +305,7 @@ export function suggestWork(snapshot: ReturnType<typeof projectUsage>) {
     unsettled,
     work: [...groups].map(([target, turns]) => ({ target, ...subtotal(turns) })),
     unassigned: subtotal(unassigned),
+    conflicts: subtotal(conflicts),
   };
 }
 
@@ -270,7 +322,11 @@ function code(command: 'ps --json --all' | 'endpoints'): unknown {
   ) as unknown;
 }
 
-async function inspect(pilot: ReturnType<typeof pilots>[number], suggestRepo?: string) {
+async function inspect(
+  pilot: ReturnType<typeof pilots>[number],
+  suggestRepo?: string,
+  skillReview = false,
+) {
   const endpoints = list(obj(code('endpoints')).endpoints)
     .map(obj)
     .filter((e) => e.instanceId === pilot.instance && e.type === 'editor');
@@ -324,6 +380,7 @@ async function inspect(pilot: ReturnType<typeof pilots>[number], suggestRepo?: s
                 pilot.uri,
                 pilot.handle,
                 suggestRepo,
+                skillReview,
               ),
             );
           } else if (response.error) fail();
@@ -340,6 +397,7 @@ async function inspect(pilot: ReturnType<typeof pilots>[number], suggestRepo?: s
 if (import.meta.main) {
   try {
     const args = process.argv.slice(2);
+    const suggestions = args[2] === '--suggest' || args[2] === '--skill-review';
     if (process.platform !== 'win32' || process.env.NODE_DEBUG || process.env.NODE_DEBUG_NATIVE)
       throw new Error();
     if (args.length === 1 && args[0] === '--list') {
@@ -353,7 +411,7 @@ if (import.meta.main) {
       ((args[0] === '--session' &&
         (args.length === 2 ||
           (args[2] === '--preview' && args.length >= 5) ||
-          (args[2] === '--suggest' && args.length === 4))) ||
+          (suggestions && args.length === 4))) ||
         (args.length === 2 && args[0] === '--fictional-chat' && /^[a-f0-9]{24}$/.test(args[1])))
     ) {
       const inventory = code('ps --json --all');
@@ -365,14 +423,17 @@ if (import.meta.main) {
       const pilot = matches[0];
       const snapshot = await inspect(
         pilot,
-        args[2] === '--suggest' ? verifiedRepository(pilot.directory, str(args[3])) : undefined,
+        suggestions ? verifiedRepository(pilot.directory, str(args[3])) : undefined,
+        args[2] === '--skill-review',
       );
-      const output =
-        args[2] === '--suggest'
-          ? suggestWork(snapshot)
-          : args[2] === '--preview'
-            ? previewIssue(snapshot, str(args[3]), args.slice(4))
-            : { handle: pilot.handle, createdAt: pilot.createdAt, ...snapshot };
+      const output = suggestions
+        ? {
+            evidence: args[2] === '--skill-review' ? 'assistant-handoff' : 'user-directive',
+            ...suggestWork(snapshot),
+          }
+        : args[2] === '--preview'
+          ? previewIssue(snapshot, str(args[3]), args.slice(4))
+          : { handle: pilot.handle, createdAt: pilot.createdAt, ...snapshot };
       console.log(JSON.stringify(output));
     } else throw new Error();
   } catch {

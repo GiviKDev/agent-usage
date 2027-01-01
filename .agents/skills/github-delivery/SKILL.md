@@ -23,6 +23,10 @@ Preserve the original issue baseline before implementation. Separate human effor
 
 For opted-in Copilot work, check the current session at task start and reconcile settled turns at a switch, review or delivery checkpoint. Follow [usage evidence](references/usage.md). Use available metadata without asking the developer to transcribe a UI, start a timer or repeat a task selection. Missing evidence never blocks engineering work. A skill invocation is neither a meter nor a guaranteed lifecycle event.
 
+## Optional local handoff
+
+Only when the developer has opted into assistant handoffs, use the [handoff rule](references/usage.md#assistant-handoff). Put at most one proposed target on the final line of a local chat reply. Never include this line in a GitHub issue, PR, comment, commit or external message. Without opt-in, keep the ordinary delivery workflow.
+
 ## Review and publish
 
 Preview the destination, visibility, diff, links and evidence. Keep ownership on the issue; use a linked read-only summary on the PR, not a second ledger. Use closing syntax only for work that resolves the issue. Do not expose restricted data on a public PR.
